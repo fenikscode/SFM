@@ -8,11 +8,24 @@ enum role
     IOT         //InternetOfThings
 };
 
+enum socketTyp
+{
+    IPV4,
+    IPV6
+};
+
 enum status
 {
     HEALTHY,
     PROBLEM,
     DOWN
+};
+
+enum logLevel
+{
+    INFO,
+    WARNING,
+    ERROR
 };
 
 struct cpu

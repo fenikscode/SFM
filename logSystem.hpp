@@ -1,18 +1,6 @@
 #pragma once
 
-class logSystem
-{
-private:
-    
-public:
-    logSystem();
-    ~logSystem();
-};
+#include    <iostream>
+#include    "dataset.hpp"
 
-logSystem::logSystem()
-{
-}
-
-logSystem::~logSystem()
-{
-}
+void logSys(logLevel level, const std::string& msg);

@@ -4,17 +4,20 @@
 #include    <vector>
 #include    <sys/socket.h>
 #include    <netinet/in.h>
+#include    <arpa/inet.h>
 
 #include    "dataset.hpp"
+#include    "logSystem.hpp"
 
 class connection
 {
-    private:
+    protected:
 
         int             FD;
 
         std::string     ipAddress;
         int             port;
+        bool            isConnectionOpen;
 
         struct sockaddr_in      socketAddr, peerAddr;
         struct sockaddr_in6     socketAddr6, peerAddr6;
@@ -24,7 +27,7 @@ class connection
         connection();
         virtual ~connection();
 
-        void createConnection();
+        void createConnection(socketTyp choosen);
         void sendMessage();
         void recvMessage();
         void closeConnection();
@@ -43,6 +46,7 @@ class maestro : public connection
     private:
         int             clusterID;
         std::string     clusterName;
+        socketTyp       sockType;
 
     public:
 
