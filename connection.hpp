@@ -13,34 +13,38 @@ class connection
 {
     protected:
 
-        std::vector<int>            FD;
+        std::vector<int>            FD = {-1, -1};  //0 - DISCOVERY, 1 - COMMUNICATION
+        int                         cacheFD = -1;   //For creating sockets
 
-        std::string                 ipAddress;
+        std::string                 ipV4;
+        std::string                 ipV6;
+
         int                         port;
-        size_t                      counterFD;
-        bool                        isConnectionOpen;
+        bool                        isDiscoveryOpen = false;
+        bool                        isCommunicationOpen = false;
 
         struct sockaddr_in          socketAddr, peerAddr;
         struct sockaddr_in6         socketAddr6, peerAddr6;
-        socketTyp                   sockType;
 
     public:
 
         connection();
-        connection(socketTyp typeToSet, std::string ipToSet, int portToSet);
+        connection(std::string ipToSet);
         virtual ~connection();
 
-        void createConnection(socketTyp choosen);
-        void sendMessage();
-        void recvMessage();
-        void closeConnection();
+        void createDiscovery();
+        void createCommunication();
+        void createDiscovery6();
+        void createCommunication6();
+        void closeConnection(connectionType choosen);
         
-        int getFD(int index);
-        int getPort();
-        std::string getIPAddress();
+        int getDiscoveryFD();
+        int getCommunicationFD();
+        std::string getIPv4();
+        std::string getIPv6();
 
-        void setIPAddress();
-        void setPort(int portToSet);
+        // void setIPv4();
+        // void setIPv6();
 
 };
 
@@ -53,7 +57,7 @@ class maestro : public connection
     public:
 
         maestro();
-        maestro(int ID, std::string name, socketTyp typeToSet, std::string ipToSet, int portToSet);
+        // maestro(int ID, std::string name, socketTyp typeToSet, std::string ipToSet, int portToSet);
         ~maestro();
 
         void bindConnection();

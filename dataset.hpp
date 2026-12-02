@@ -11,12 +11,10 @@ enum role
     IOT         //InternetOfThings
 };
 
-enum socketTyp
+enum connectionType
 {
-    IPV4_COMMUNICATION,
-    IPV6_COMMUNICATION,
-    IPV4_DISCOVERY,
-    IPV6_DISCOVERY
+    DISCOVERY,
+    COMMUNICATION
 };
 
 enum status

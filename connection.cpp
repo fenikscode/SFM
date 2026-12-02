@@ -6,174 +6,171 @@
 
 connection::connection()
 {
-
-    FD.reserve(32);
-    counterFD = 3;
-
-    port = DISCOVERY_PORT;
-    isConnectionOpen = 0;
+    // This default constructor setup all values
+    port = 0;
 
     socketAddr.sin_family = AF_INET;
     socketAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-    socketAddr.sin_port = htonl(port); //Main port for communitation
+    socketAddr.sin_port = htons(port); //Main port for communitation
 
     socketAddr6.sin6_family = AF_INET6;
     socketAddr6.sin6_addr = in6addr_any;
-    socketAddr.sin_port = htonl(port); //Main port for communitation
+    socketAddr.sin_port = htons(port); //Main port for communitation
 
     //Small workaround for C
     //Function below requierd char * pointer fuck hell!
-    inet_ntop(AF_INET, &(socketAddr.sin_addr), ipAddress.data(), INET_ADDRSTRLEN);
+    inet_ntop(AF_INET, &(socketAddr.sin_addr), ipV4.data(), INET_ADDRSTRLEN);
+    inet_ntop(AF_INET6, &(socketAddr6.sin6_addr), ipV6.data(), INET6_ADDRSTRLEN);
 }
 
-connection::connection(
-    socketTyp typeToSet,
-    std::string ipToSet, 
-    int portToSet
-)
+connection::connection(std::string ipToSet)
 {
+    //Another workaround for C
+    //Function below requierd char * pointer fuck hell!
 
-    FD.reserve(32);
-    counterFD = 3;
-
-    isConnectionOpen = 0;
-
-    if(portToSet == DISCOVERY_PORT)
-        port = DISCOVERY_PORT;
-    else if(portToSet == COMMUNICATION_PORT)
-        port = COMMUNICATION_PORT;
-    else
-        throw std::invalid_argument("PORT NUMBER INVALID");
-    
-    sockType = typeToSet;
-    ipAddress = ipToSet;
-    
-    if(typeToSet == IPV4_COMMUNICATION || typeToSet == IPV4_DISCOVERY)
+    if(inet_pton(AF_INET6, ipToSet.data(), &(socketAddr6.sin6_addr)))
     {
-        inet_pton(AF_INET, ipToSet.data(), &(socketAddr.sin_addr));
-        socketAddr.sin_family = AF_INET;
-        socketAddr.sin_port = htonl(port); //Main port for communitation
-    }
-
-    if(typeToSet == IPV6_COMMUNICATION || typeToSet == IPV6_DISCOVERY)
-    {
-        inet_pton(AF_INET6, ipToSet.data(), &(socketAddr6.sin6_addr));
         socketAddr6.sin6_family = AF_INET6;
         socketAddr6.sin6_addr = in6addr_any;
-        socketAddr6.sin6_port = htonl(port); //Main port for communitation
-    }    
+        socketAddr6.sin6_port = htons(port); //Main port for communitation
+        ipV6 = ipToSet;
+    }
+    // Here again :(
+    else if(inet_pton(AF_INET, ipToSet.data(), &(socketAddr.sin_addr)))
+    {
+        socketAddr.sin_family = AF_INET;
+        socketAddr.sin_port = htons(port); //Main port for communitation
+        ipV4 = ipToSet;
+    }
 }
 
 connection::~connection()
 {
-    if(isConnectionOpen)
-    {
-        shutdown(FD, SHUT_RDWR);
-        logSys(WARNING, "Socket closed on destruction");
-    }
+    closeConnection(DISCOVERY);
+    closeConnection(COMMUNICATION);
 }
 
-void connection::createConnection(socketTyp choosen)
+void connection::createDiscovery()
 {
-    int cacheFD;
-
-    switch (choosen)
+    if(isDiscoveryOpen)
+        logSys(WARNING, "Discovery FD already exist");
+    else
     {
-    case IPV4_COMMUNICATION:
-        if((cacheFD = socket(AF_INET, SOCK_STREAM, 0)) < 0)
-        {
-            logSys(ERROR, "Socket creation failed!");
-        }
-        else
-            isConnectionOpen = 1;
-        break;
-    case IPV6_COMMUNICATION:
-        if((cacheFD = socket(AF_INET6, SOCK_STREAM, 0)) < 0)
-        {
-            logSys(ERROR, "Socket creation failed!");
-        }
-        else
-            isConnectionOpen = 1;
-        break;
-    case IPV4_DISCOVERY:
         if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
         {
             logSys(ERROR, "Socket creation failed!");
         }
         else
-            isConnectionOpen = 1;
-        break;
-    case IPV6_DISCOVERY:
-        if((cacheFD = socket(AF_INET6, SOCK_DGRAM, 0)) < 0)
+        {
+            isDiscoveryOpen = true;
+            FD[DISCOVERY] = cacheFD;
+        }
+        cacheFD = -1;
+    }
+}
+void connection::createCommunication()
+{
+
+    if(isCommunicationOpen)
+        logSys(WARNING, "Communication FD already exist");
+    else
+    {
+        if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
         {
             logSys(ERROR, "Socket creation failed!");
         }
         else
-            isConnectionOpen = 1;
-        break;
-    default:
-        logSys(ERROR, "Type not definied!");
-        break;
+        {
+            isCommunicationOpen = true;
+            FD[COMMUNICATION] = cacheFD;
+        }
+        cacheFD = -1;
     }
-    
 }
-
-void connection::sendMessage()
+void connection::createDiscovery6()
 {
-    
-}
-void connection::recvMessage()
-{
-    
-}
-void connection::closeConnection()
-{
-    if(isConnectionOpen)
-    {
-        shutdown(FD, SHUT_RDWR);
-        isConnectionOpen = 0;
-    }
+    if(isDiscoveryOpen)
+        logSys(WARNING, "Discovery FD already exist");
     else
-        logSys(WARNING, "Socket is close");
-
-}
-
-int connection::getFD()
-{
-    return FD;
-}
-
-int connection::getPort()
-{
-    return port;
-}
-
-std::string connection::getIPAddress()
-{
-    return ipAddress;
-}
-
-void connection::setIPAddress()
-{
-
-}
-
-void connection::setPort(int portToSet)
-{
-    switch (portToSet)
     {
-    case DISCOVERY_PORT:
-        port = DISCOVERY_PORT;
+        if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
+        {
+            logSys(ERROR, "Socket creation failed!");
+        }
+        else
+        {
+            isDiscoveryOpen = true;
+            FD[DISCOVERY] = cacheFD;
+        }
+        cacheFD = -1;
+    }
+}
+void connection::createCommunication6()
+{
+    if(isCommunicationOpen)
+        logSys(WARNING, "Communication FD already exist");
+    else
+    {
+        if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
+        {
+            logSys(ERROR, "Socket creation failed!");
+        }
+        else
+        {
+            isCommunicationOpen = true;
+            FD[COMMUNICATION] = cacheFD;
+        }
+        cacheFD = -1;
+    }
+}
+void connection::closeConnection(connectionType choosen)
+{
+    switch (choosen)
+    {
+    case DISCOVERY:
+        if(isDiscoveryOpen)
+        {
+            shutdown(FD[DISCOVERY], SHUT_RDWR);
+            FD[DISCOVERY] = -1;
+            logSys(INFO, "DISCOVERY closing");
+        }
+        else
+            logSys(INFO, "DISCOVERY is closed");
         break;
-    
-    case COMMUNICATION_PORT:
-        port = COMMUNICATION_PORT;
+    case COMMUNICATION:
+        if(isCommunicationOpen)
+        {
+            shutdown(FD[COMMUNICATION], SHUT_RDWR);
+            FD[COMMUNICATION] = -1;
+            logSys(INFO, "COMMUNICATION closing");
+        }
+        else
+            logSys(INFO, "COMMUNICATION is closed");
         break;
-
     default:
-        logSys(ERROR, "Port number invaild!");
+        logSys(ERROR, "Invalid argument!");
         break;
     }
+}
+
+int connection::getDiscoveryFD()
+{
+    return FD[0];
+}
+
+int connection::getCommunicationFD()
+{
+    return FD[1];
+}
+
+std::string connection::getIPv4()
+{
+    return ipV4;
+}
+
+std::string connection::getIPv6()
+{
+    return ipV6;
 }
 
 /**
@@ -186,17 +183,17 @@ maestro::maestro() : connection::connection()
     clusterName = "undefined";
 }
 
-maestro::maestro(
-    int ID,
-    std::string name,
-    socketTyp typeToSet,
-    std::string ipToSet,
-    int portToSet
-) : connection::connection(typeToSet, ipToSet, portToSet)
-{
-    clusterID = ID;
-    clusterName = name;
-}
+// maestro::maestro(
+//     int ID,
+//     std::string name,
+//     socketTyp typeToSet,
+//     std::string ipToSet,
+//     int portToSet
+// ) : connection::connection(typeToSet, ipToSet, portToSet)
+// {
+//     clusterID = ID;
+//     clusterName = name;
+// }
 
 maestro::~maestro()
 {
