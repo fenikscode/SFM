@@ -1,8 +1,8 @@
 #include    "connection.hpp"
 
 int main(void) {
-    connection server1(IPV4_COMMUNICATION, "192.168.10.1", COMMUNICATION_PORT);
-    connection server2(IPV4_DISCOVERY, "192.168.20.1", DISCOVERY_PORT);
+    maestro server1;
+    maestro server2(1000, "Main-Cluster", IPV4_DISCOVERY, "192.168.20.1", DISCOVERY_PORT);
 
     server1.createConnection(IPV4_COMMUNICATION);
     server2.createConnection(IPV6_DISCOVERY);
@@ -16,6 +16,5 @@ int main(void) {
     std::cout << "FD: " << server2.getFD() << std::endl;
 
     server1.closeConnection();
-    
     return 0;
 }

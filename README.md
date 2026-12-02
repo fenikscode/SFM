@@ -41,3 +41,12 @@ Trzeba będzie odszyfrowywać dane przychodzące (serialize & deserialize)
 ## class CPU_Message / class RAM_Message
 
 Klasa dziedziczy po message ale ma już bardziej zawężone działanie w obszarze funkcji.
+
+# To do list &#9989;
+
+- Ogranąć Measto Class
+    - Konstructor 
+    - Destructor
+    - bindConnection
+    - startListening
+- FIX DESTRUCTOR Connection

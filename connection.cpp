@@ -7,6 +7,9 @@
 connection::connection()
 {
 
+    FD.reserve(32);
+    counterFD = 3;
+
     port = DISCOVERY_PORT;
     isConnectionOpen = 0;
 
@@ -23,8 +26,16 @@ connection::connection()
     inet_ntop(AF_INET, &(socketAddr.sin_addr), ipAddress.data(), INET_ADDRSTRLEN);
 }
 
-connection::connection(socketTyp typeToSet, std::string ipToSet, int portToSet)
+connection::connection(
+    socketTyp typeToSet,
+    std::string ipToSet, 
+    int portToSet
+)
 {
+
+    FD.reserve(32);
+    counterFD = 3;
+
     isConnectionOpen = 0;
 
     if(portToSet == DISCOVERY_PORT)
@@ -64,10 +75,12 @@ connection::~connection()
 
 void connection::createConnection(socketTyp choosen)
 {
+    int cacheFD;
+
     switch (choosen)
     {
     case IPV4_COMMUNICATION:
-        if((FD = socket(AF_INET, SOCK_STREAM, 0)) < 0)
+        if((cacheFD = socket(AF_INET, SOCK_STREAM, 0)) < 0)
         {
             logSys(ERROR, "Socket creation failed!");
         }
@@ -75,7 +88,7 @@ void connection::createConnection(socketTyp choosen)
             isConnectionOpen = 1;
         break;
     case IPV6_COMMUNICATION:
-        if((FD = socket(AF_INET6, SOCK_STREAM, 0)) < 0)
+        if((cacheFD = socket(AF_INET6, SOCK_STREAM, 0)) < 0)
         {
             logSys(ERROR, "Socket creation failed!");
         }
@@ -83,7 +96,7 @@ void connection::createConnection(socketTyp choosen)
             isConnectionOpen = 1;
         break;
     case IPV4_DISCOVERY:
-        if((FD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
+        if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
         {
             logSys(ERROR, "Socket creation failed!");
         }
@@ -91,7 +104,7 @@ void connection::createConnection(socketTyp choosen)
             isConnectionOpen = 1;
         break;
     case IPV6_DISCOVERY:
-        if((FD = socket(AF_INET6, SOCK_DGRAM, 0)) < 0)
+        if((cacheFD = socket(AF_INET6, SOCK_DGRAM, 0)) < 0)
         {
             logSys(ERROR, "Socket creation failed!");
         }
@@ -167,10 +180,24 @@ void connection::setPort(int portToSet)
  * @brief Class maestro::maestro method section
  */
 
-maestro::maestro()
+maestro::maestro() : connection::connection()
 {
-
+    clusterID = 0;
+    clusterName = "undefined";
 }
+
+maestro::maestro(
+    int ID,
+    std::string name,
+    socketTyp typeToSet,
+    std::string ipToSet,
+    int portToSet
+) : connection::connection(typeToSet, ipToSet, portToSet)
+{
+    clusterID = ID;
+    clusterName = name;
+}
+
 maestro::~maestro()
 {
 

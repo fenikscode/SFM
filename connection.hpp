@@ -13,10 +13,11 @@ class connection
 {
     protected:
 
-        int                         FD;
+        std::vector<int>            FD;
 
         std::string                 ipAddress;
         int                         port;
+        size_t                      counterFD;
         bool                        isConnectionOpen;
 
         struct sockaddr_in          socketAddr, peerAddr;
@@ -34,7 +35,7 @@ class connection
         void recvMessage();
         void closeConnection();
         
-        int getFD();
+        int getFD(int index);
         int getPort();
         std::string getIPAddress();
 
@@ -52,6 +53,7 @@ class maestro : public connection
     public:
 
         maestro();
+        maestro(int ID, std::string name, socketTyp typeToSet, std::string ipToSet, int portToSet);
         ~maestro();
 
         void bindConnection();
