@@ -13,18 +13,20 @@ class connection
 {
     protected:
 
-        int             FD;
+        int                         FD;
 
-        std::string     ipAddress;
-        int             port;
-        bool            isConnectionOpen;
+        std::string                 ipAddress;
+        int                         port;
+        bool                        isConnectionOpen;
 
-        struct sockaddr_in      socketAddr, peerAddr;
-        struct sockaddr_in6     socketAddr6, peerAddr6;
+        struct sockaddr_in          socketAddr, peerAddr;
+        struct sockaddr_in6         socketAddr6, peerAddr6;
+        socketTyp                   sockType;
 
     public:
 
         connection();
+        connection(socketTyp typeToSet, std::string ipToSet, int portToSet);
         virtual ~connection();
 
         void createConnection(socketTyp choosen);
@@ -37,7 +39,7 @@ class connection
         std::string getIPAddress();
 
         void setIPAddress();
-        void setPort();
+        void setPort(int portToSet);
 
 };
 
@@ -46,7 +48,6 @@ class maestro : public connection
     private:
         int             clusterID;
         std::string     clusterName;
-        socketTyp       sockType;
 
     public:
 

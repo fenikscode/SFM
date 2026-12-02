@@ -1,5 +1,8 @@
 #pragma once
 
+#define     DISCOVERY_PORT      56650
+#define     COMMUNICATION_PORT  56651
+
 enum role
 {
     GENERAL,
@@ -10,8 +13,10 @@ enum role
 
 enum socketTyp
 {
-    IPV4,
-    IPV6
+    IPV4_COMMUNICATION,
+    IPV6_COMMUNICATION,
+    IPV4_DISCOVERY,
+    IPV6_DISCOVERY
 };
 
 enum status
