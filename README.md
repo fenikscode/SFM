@@ -1,29 +1,30 @@
-# DEV LOG - 16.11.2026
+# DEV LOG - 2.12.2026
 
 ## class Connection
 
 ### Krótki opis
-Szablonowa klasa do obsługi połączeń, dziedziczom od niej Maestro i Node. Są one bardziej szczegółowo zaimplementowane do wykonywania swoich rol w sieci.
+Szablonowa klasa do obsługi połączeń, dziedziczom od niej Maestro i Node. Podstawowe funckje to ustawianie i zamykanie socketów. Przechowuje najbardziej podstawowe dane.
 
-### createConnection()
-Ogólne tworzenie połączenia czyli setup socketa dla obsługi połączeń
-### sendMessage()
-Ogólna funkcja do wysyłania wiadomości pomiędzy meastro i nodes. Implementacja samych wiadomość będzie zawarta w class Message.
-### recvMessage()
-Ogólna funkcja do odbierania wiadomości pomiędzy meastro i nodes. Implementacja samych wiadomość będzie zawarta w class Message.
-### closeConnection()
+### createDiscovery()
+Tworzy socket przystosowany do obsługi odszukowania i wysyłania danych odnajdywania w sieci
+### createCommunication()
+Tworzy socket przystosowany do obsługi wysyłania danych, poleceń czy komunikatów pomiędzy Maestro i Node.
+### createDiscovery6()
+To samo co createDiscovery() tylko IPv6
+### createCommunication6()
+To samo co createCommunication() tylko IPv6
+### closeConnection(connectionType choosen)
+Metoda zamykająca sockety o podanym typie
 
-### getFD()
-Ogólny getter
-### getPort()
-Ogólny getter
-### getIPAddress()
-Ogólny getter
+### getDiscoveryFD()
+Getter do otrzymywania file descriptora Discovery. Jest to przydatne do późniejszego kodu.
+### getCommunicationFD()
+Getter do otrzymywania file descriptora Communication. Jest to przydatne do późniejszego kodu.
 
-### setIPAddress()
-Ogólny setter
-### setPort()
-Ogólny setter
+### getIPv4()
+Ogólne getter dla IPv4 address
+### getIPv6()
+Ogólne getter dla IPv6 address
 
 ### Side Notes
 Trzeba będzie zaprojektować klasę realizującą połączenia pomiędzy serwerem, a klientem (uprościć działanie połączeń)
@@ -49,4 +50,4 @@ Klasa dziedziczy po message ale ma już bardziej zawężone działanie w obszarz
     - Destructor
     - bindConnection
     - startListening
-- FIX DESTRUCTOR Connection
+- FIX DESTRUCTOR Connection &#9989 - Done be rewriting all connection class

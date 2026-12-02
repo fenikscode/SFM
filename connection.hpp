@@ -57,7 +57,7 @@ class maestro : public connection
     public:
 
         maestro();
-        // maestro(int ID, std::string name, socketTyp typeToSet, std::string ipToSet, int portToSet);
+        maestro(int ID, std::string name, std::string ipToSet);
         ~maestro();
 
         void bindConnection();

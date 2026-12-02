@@ -32,14 +32,12 @@ connection::connection(std::string ipToSet)
     {
         socketAddr6.sin6_family = AF_INET6;
         socketAddr6.sin6_addr = in6addr_any;
-        socketAddr6.sin6_port = htons(port); //Main port for communitation
         ipV6 = ipToSet;
     }
     // Here again :(
     else if(inet_pton(AF_INET, ipToSet.data(), &(socketAddr.sin_addr)))
     {
         socketAddr.sin_family = AF_INET;
-        socketAddr.sin_port = htons(port); //Main port for communitation
         ipV4 = ipToSet;
     }
 }
@@ -183,26 +181,80 @@ maestro::maestro() : connection::connection()
     clusterName = "undefined";
 }
 
-// maestro::maestro(
-//     int ID,
-//     std::string name,
-//     socketTyp typeToSet,
-//     std::string ipToSet,
-//     int portToSet
-// ) : connection::connection(typeToSet, ipToSet, portToSet)
-// {
-//     clusterID = ID;
-//     clusterName = name;
-// }
+maestro::maestro(
+    int ID,
+    std::string name,
+    std::string ipToSet
+) : connection::connection(ipToSet)
+{
+    clusterID = ID;
+    clusterName = name;
+}
 
 maestro::~maestro()
 {
 
 }
 
-void maestro::bindConnection()
+void maestro::bindConnection(connectionType choosen)
 {
 
+    switch (choosen)
+    {
+    case DISCOVERY:
+        socketAddr.sin_port = htons(DISCOVERY_PORT);
+        if((FD[DISCOVERY] == -1) || (bind(FD[DISCOVERY], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
+        {
+            logSys(ERROR, "Binding operation failed!");
+        }
+        
+        if (setsockopt(FD[DISCOVERY], SOL_SOCKET, SO_REUSEADDR, &(int){1}, sizeof(int)) < 0)
+        {
+            logSys(ERROR, "Setsockopt operation failed!");
+        }
+        
+        break;
+    case COMMUNICATION:
+        socketAddr.sin_port = htons(COMMUNICATION_PORT);
+        if((FD[COMMUNICATION] == -1) || (bind(FD[COMMUNICATION], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
+        {
+            logSys(ERROR, "Binding operation failed!");
+        }    
+        
+        if (setsockopt(FD[COMMUNICATION], SOL_SOCKET, SO_REUSEADDR, &(int){1}, sizeof(int)) < 0)
+        {
+            logSys(ERROR, "Setsockopt operation failed!");
+        }
+
+        break;
+    default:
+        logSys(ERROR, "Invalid argument!");
+        break;
+    }
+}
+
+void maestro::bindConnection6(connectionType choosen)
+{
+    switch (choosen)
+    {
+    case DISCOVERY:
+        socketAddr6.sin6_port = htons(DISCOVERY_PORT);
+        if((FD[DISCOVERY] == -1) || (bind(FD[DISCOVERY], (const sockaddr *)(&socketAddr6), sizeof(socketAddr6))))
+        {
+            logSys(ERROR, "Binding operation failed!");
+        }       
+        break;
+    case COMMUNICATION:
+        socketAddr6.sin6_port = htons(COMMUNICATION_PORT);
+        if((FD[COMMUNICATION] == -1) || (bind(FD[COMMUNICATION], (const sockaddr *)(&socketAddr6), sizeof(socketAddr6))))
+        {
+            logSys(ERROR, "Binding operation failed!");
+        }      
+        break;
+    default:
+        logSys(ERROR, "Invalid argument!");
+        break;
+    }
 }
 
 void maestro::startListening()

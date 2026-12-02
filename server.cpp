@@ -1,7 +1,32 @@
 #include    "connection.hpp"
 
+void simpleTEST();
+
 int main(void) {
 
+    //simpleTEST();
+
+    maestro server(1000, "Test", "127.0.0.1");
+
+    server.createCommunication();
+    server.createDiscovery();
+
+    server.createCommunication6();
+    server.createDiscovery6();
+
+    server.bindConnection(DISCOVERY);
+    server.bindConnection(COMMUNICATION);
+    server.bindConnection6(DISCOVERY);
+    server.bindConnection6(COMMUNICATION);
+
+    server.closeConnection(DISCOVERY);
+    server.closeConnection(COMMUNICATION);
+
+    return 0;
+}
+
+void simpleTEST()
+{
     connection server1;
     connection server2("192.168.10.1");
     connection server3("::ffff:192.168.10.1");
@@ -40,6 +65,4 @@ int main(void) {
     std::cout << "COMMUNICATION FD: " << server2.getCommunicationFD() << std::endl;
     std::cout << "COMMUNICATION FD: " << server3.getCommunicationFD() << std::endl;
     std::cout << "COMMUNICATION FD: " << server4.getCommunicationFD() << std::endl;
-
-    return 0;
 }
