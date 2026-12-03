@@ -1,4 +1,6 @@
 #include    "connection.hpp"
+#include    <unistd.h>
+
 
 void simpleTEST();
 
@@ -6,18 +8,19 @@ int main(void) {
 
     //simpleTEST();
 
+    unsigned int microsecond = 1000000;
+
     maestro server(1000, "Test", "127.0.0.1");
 
     server.createCommunication();
     server.createDiscovery();
 
-    server.createCommunication6();
-    server.createDiscovery6();
-
     server.bindConnection(DISCOVERY);
     server.bindConnection(COMMUNICATION);
-    server.bindConnection6(DISCOVERY);
-    server.bindConnection6(COMMUNICATION);
+
+    server.startListening();
+
+    usleep(30 * microsecond);//sleeps for 3 second
 
     server.closeConnection(DISCOVERY);
     server.closeConnection(COMMUNICATION);

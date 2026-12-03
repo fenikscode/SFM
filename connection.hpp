@@ -60,7 +60,8 @@ class maestro : public connection
         maestro(int ID, std::string name, std::string ipToSet);
         ~maestro();
 
-        void bindConnection();
+        void bindConnection(connectionType choosen);
+        void bindConnection6(connectionType choosen);
         void startListening();
         void acceptRequest();
 

@@ -18,7 +18,7 @@ connection::connection()
     socketAddr.sin_port = htons(port); //Main port for communitation
 
     //Small workaround for C
-    //Function below requierd char * pointer fuck hell!
+    //Function below requierd char * pointer
     inet_ntop(AF_INET, &(socketAddr.sin_addr), ipV4.data(), INET_ADDRSTRLEN);
     inet_ntop(AF_INET6, &(socketAddr6.sin6_addr), ipV6.data(), INET6_ADDRSTRLEN);
 }
@@ -26,7 +26,7 @@ connection::connection()
 connection::connection(std::string ipToSet)
 {
     //Another workaround for C
-    //Function below requierd char * pointer fuck hell!
+    //Function below requierd char * pointer
 
     if(inet_pton(AF_INET6, ipToSet.data(), &(socketAddr6.sin6_addr)))
     {
@@ -73,7 +73,7 @@ void connection::createCommunication()
         logSys(WARNING, "Communication FD already exist");
     else
     {
-        if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
+        if((cacheFD = socket(AF_INET, SOCK_STREAM, 0)) < 0)
         {
             logSys(ERROR, "Socket creation failed!");
         }
@@ -130,6 +130,7 @@ void connection::closeConnection(connectionType choosen)
         {
             shutdown(FD[DISCOVERY], SHUT_RDWR);
             FD[DISCOVERY] = -1;
+            isDiscoveryOpen = false;
             logSys(INFO, "DISCOVERY closing");
         }
         else
@@ -140,6 +141,7 @@ void connection::closeConnection(connectionType choosen)
         {
             shutdown(FD[COMMUNICATION], SHUT_RDWR);
             FD[COMMUNICATION] = -1;
+            isCommunicationOpen = false;
             logSys(INFO, "COMMUNICATION closing");
         }
         else
@@ -199,6 +201,7 @@ maestro::~maestro()
 void maestro::bindConnection(connectionType choosen)
 {
 
+    const int enabler = 1;  //This line exist because can't use &(int){1} in setsockopt
     switch (choosen)
     {
     case DISCOVERY:
@@ -208,7 +211,7 @@ void maestro::bindConnection(connectionType choosen)
             logSys(ERROR, "Binding operation failed!");
         }
         
-        if (setsockopt(FD[DISCOVERY], SOL_SOCKET, SO_REUSEADDR, &(int){1}, sizeof(int)) < 0)
+        if (setsockopt(FD[DISCOVERY], SOL_SOCKET, SO_REUSEADDR, &enabler, sizeof(enabler)) < 0)
         {
             logSys(ERROR, "Setsockopt operation failed!");
         }
@@ -221,7 +224,7 @@ void maestro::bindConnection(connectionType choosen)
             logSys(ERROR, "Binding operation failed!");
         }    
         
-        if (setsockopt(FD[COMMUNICATION], SOL_SOCKET, SO_REUSEADDR, &(int){1}, sizeof(int)) < 0)
+        if (setsockopt(FD[COMMUNICATION], SOL_SOCKET, SO_REUSEADDR, &enabler, sizeof(enabler)) < 0)
         {
             logSys(ERROR, "Setsockopt operation failed!");
         }
@@ -259,7 +262,10 @@ void maestro::bindConnection6(connectionType choosen)
 
 void maestro::startListening()
 {
-
+    if(listen(FD[COMMUNICATION], MAX_QUEUE))
+    {
+        logSys(ERROR, "Listen operation failed!");
+    }
 }
 
 void maestro::acceptRequest()

@@ -2,6 +2,7 @@
 
 #define     DISCOVERY_PORT      56650
 #define     COMMUNICATION_PORT  56651
+#define     MAX_QUEUE           10
 
 enum role
 {

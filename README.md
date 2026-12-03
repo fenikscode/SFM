@@ -46,8 +46,12 @@ Klasa dziedziczy po message ale ma już bardziej zawężone działanie w obszarz
 # To do list &#9989;
 
 - Ogranąć Measto Class
-    - Konstructor 
-    - Destructor
-    - bindConnection
+    - Konstructor &#9989
+    - Destructor 
+    - bindConnection 
     - startListening
 - FIX DESTRUCTOR Connection &#9989 - Done be rewriting all connection class
+
+# Note to myself
+- Napisać Listening i coś jeszcze
+- Nie przemęczaj się :3
