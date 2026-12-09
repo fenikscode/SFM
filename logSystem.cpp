@@ -5,15 +5,15 @@ void logSys(logLevel level, const std::string& msg)
     switch (level)
     {
     case INFO:
-        std::cout << std::endl << "[INFO] - " << msg << std::endl;
+        std::cout << std::endl << "[INFO] " << msg << std::endl;
         break;
     
     case WARNING:
-        std::cout << std::endl << "[WARNING] - " << msg << std::endl;
+        std::cout << std::endl << "[WARNING] " << msg << std::endl;
         break;
 
     case ERROR:
-        std::cout << std::endl << "[ERROR] - " << msg << std::endl;
+        std::cout << std::endl << "[ERROR] " << msg << std::endl;
         break;
     
     default:

@@ -5,50 +5,43 @@
 #include    <sys/socket.h>
 #include    <netinet/in.h>
 #include    <arpa/inet.h>
+#include    <bits/stdc++.h>
 
 #include    "dataset.hpp"
 #include    "logSystem.hpp"
 
-class connection
+class Connection
 {
     protected:
 
-        std::vector<int>            FD = {-1, -1};  //0 - DISCOVERY, 1 - COMMUNICATION
-        int                         cacheFD = -1;   //For creating sockets
+        std::vector<int>            FD = {-1, -1};  // 0 - DISCOVERY, 1 - COMMUNICATION
+        
+        std::string                 ipAddress;
 
-        std::string                 ipV4;
-        std::string                 ipV6;
+        sockaddr_in6                socketAddr, peerAddr;
 
-        int                         port;
-        bool                        isDiscoveryOpen = false;
-        bool                        isCommunicationOpen = false;
-
-        struct sockaddr_in          socketAddr, peerAddr;
-        struct sockaddr_in6         socketAddr6, peerAddr6;
+        bool                        version6Only = 0;   // If true only IPv6 will be used
 
     public:
 
-        connection();
-        connection(std::string ipToSet);
-        virtual ~connection();
+        Connection();   //Default constractor will bound ip address to ::
+        Connection(std::string ipToSet);
+        virtual ~Connection();
 
         void createDiscovery();
         void createCommunication();
-        void createDiscovery6();
-        void createCommunication6();
         void closeConnection(connectionType choosen);
         
         int getDiscoveryFD();
         int getCommunicationFD();
-        std::string getIPv4();
-        std::string getIPv6();
+        std::string getIPaddress();
 
         // void setIPv4();
         // void setIPv6();
 
 };
 
-class maestro : public connection
+class Maestro : public Connection
 {
     private:
         int             clusterID;
@@ -56,12 +49,11 @@ class maestro : public connection
 
     public:
 
-        maestro();
-        maestro(int ID, std::string name, std::string ipToSet);
-        ~maestro();
+        Maestro();
+        Maestro(int ID, std::string name, std::string ipToSet);
+        ~Maestro();
 
         void bindConnection(connectionType choosen);
-        void bindConnection6(connectionType choosen);
         void startListening();
         void acceptRequest();
 
@@ -75,7 +67,7 @@ class maestro : public connection
 
 };
 
-class node : public connection
+class Node : public Connection
 {
     private:
         int                     nodeID;
@@ -94,8 +86,8 @@ class node : public connection
         std::vector<interface>  interfaceSet;
 
     public:
-        node();
-        ~node();
+        Node();
+        ~Node();
 
         void findMaestroServer();
         void joinCluster();

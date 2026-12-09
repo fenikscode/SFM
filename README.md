@@ -53,5 +53,8 @@ Klasa dziedziczy po message ale ma już bardziej zawężone działanie w obszarz
 - FIX DESTRUCTOR Connection &#9989 - Done be rewriting all connection class
 
 # Note to myself
-- Napisać Listening i coś jeszcze
-- Nie przemęczaj się :3
+- Ogranąć select(), żeby obsługiwać klikanaście połączeń jednocześnie
+- Zastanowić się nad wielowątkowość, czy dałoby się rodzielić taski na różne 
+- JAN idea mutex (sygnalizacja) ???
+- Zastanowić się nad przechowywaniem danych
+    

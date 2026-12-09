@@ -4,208 +4,178 @@
  * @brief Class connection::connection method section
  */
 
-connection::connection()
+Connection::Connection()
 {
     // This default constructor setup all values
-    port = 0;
 
-    socketAddr.sin_family = AF_INET;
-    socketAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-    socketAddr.sin_port = htons(port); //Main port for communitation
-
-    socketAddr6.sin6_family = AF_INET6;
-    socketAddr6.sin6_addr = in6addr_any;
-    socketAddr.sin_port = htons(port); //Main port for communitation
+    socketAddr.sin6_family = AF_INET6;
+    socketAddr.sin6_addr = in6addr_any;
+    socketAddr.sin6_port = htons(0);    //Default value WILL be change in creation of FD
 
     //Small workaround for C
     //Function below requierd char * pointer
-    inet_ntop(AF_INET, &(socketAddr.sin_addr), ipV4.data(), INET_ADDRSTRLEN);
-    inet_ntop(AF_INET6, &(socketAddr6.sin6_addr), ipV6.data(), INET6_ADDRSTRLEN);
+
+    inet_ntop(AF_INET6, &(socketAddr.sin6_addr), ipAddress.data(), INET6_ADDRSTRLEN);   
 }
 
-connection::connection(std::string ipToSet)
+Connection::Connection(std::string ipToSet)
 {
-    //Another workaround for C
-    //Function below requierd char * pointer
+    /**
+     * @brief   Constrator will check which values are set to specified 
+     *          mode of operation.
+     */
 
-    if(inet_pton(AF_INET6, ipToSet.data(), &(socketAddr6.sin6_addr)))
+    std::memset(&socketAddr, 0, sizeof(sockaddr_in6));   // Clean memory
+    socketAddr.sin6_family = AF_INET6;
+
+    if(ipToSet.empty())
     {
-        socketAddr6.sin6_family = AF_INET6;
-        socketAddr6.sin6_addr = in6addr_any;
-        ipV6 = ipToSet;
+        throw std::invalid_argument("Connection: Constrator failed - Empty IP");
     }
-    // Here again :(
-    else if(inet_pton(AF_INET, ipToSet.data(), &(socketAddr.sin_addr)))
+    else
     {
-        socketAddr.sin_family = AF_INET;
-        ipV4 = ipToSet;
+        in_addr v4Cache;
+        // Here is check what IP version will be used
+        if(inet_pton(AF_INET6, ipToSet.c_str(), &(socketAddr.sin6_addr)))
+        {
+            ipAddress = ipToSet;
+        }
+        else if(inet_pton(AF_INET, ipToSet.data(), &v4Cache))
+        {
+            socketAddr.sin6_addr.s6_addr[10] = 0xff;
+            socketAddr.sin6_addr.s6_addr[11] = 0xff;
+            std::memcpy(&socketAddr.sin6_addr.s6_addr[12], &v4Cache, sizeof(v4Cache));
+        }
+        else
+        {
+            throw std::invalid_argument("Connection: Constrator failed - Invalid IPv4/IPv6 address");
+        }
     }
+    
 }
 
-connection::~connection()
+Connection::~Connection()
 {
     closeConnection(DISCOVERY);
     closeConnection(COMMUNICATION);
 }
 
-void connection::createDiscovery()
+void Connection::createDiscovery()
 {
-    if(isDiscoveryOpen)
-        logSys(WARNING, "Discovery FD already exist");
+    if(FD[DISCOVERY] != -1)
+        logSys(WARNING, "Connection: createDiscovery() failed - File descriptor exist!");
     else
     {
-        if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
+        int cacheFD;
+
+        if((cacheFD = socket(AF_INET6, SOCK_DGRAM, 0)) < 0)
         {
-            logSys(ERROR, "Socket creation failed!");
+            logSys(ERROR, "Connection: Socket creation failed!");
         }
         else
         {
-            isDiscoveryOpen = true;
             FD[DISCOVERY] = cacheFD;
         }
-        cacheFD = -1;
     }
 }
-void connection::createCommunication()
+void Connection::createCommunication()
 {
 
-    if(isCommunicationOpen)
+    if(FD[COMMUNICATION] != -1)
         logSys(WARNING, "Communication FD already exist");
     else
     {
-        if((cacheFD = socket(AF_INET, SOCK_STREAM, 0)) < 0)
+        int cacheFD;
+        if((cacheFD = socket(AF_INET6, SOCK_STREAM, 0)) < 0)
         {
-            logSys(ERROR, "Socket creation failed!");
+            logSys(ERROR, "Connection: Socket creation failed!");
         }
         else
         {
-            isCommunicationOpen = true;
             FD[COMMUNICATION] = cacheFD;
         }
-        cacheFD = -1;
     }
 }
-void connection::createDiscovery6()
-{
-    if(isDiscoveryOpen)
-        logSys(WARNING, "Discovery FD already exist");
-    else
-    {
-        if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
-        {
-            logSys(ERROR, "Socket creation failed!");
-        }
-        else
-        {
-            isDiscoveryOpen = true;
-            FD[DISCOVERY] = cacheFD;
-        }
-        cacheFD = -1;
-    }
-}
-void connection::createCommunication6()
-{
-    if(isCommunicationOpen)
-        logSys(WARNING, "Communication FD already exist");
-    else
-    {
-        if((cacheFD = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
-        {
-            logSys(ERROR, "Socket creation failed!");
-        }
-        else
-        {
-            isCommunicationOpen = true;
-            FD[COMMUNICATION] = cacheFD;
-        }
-        cacheFD = -1;
-    }
-}
-void connection::closeConnection(connectionType choosen)
+void Connection::closeConnection(connectionType choosen)
 {
     switch (choosen)
     {
     case DISCOVERY:
-        if(isDiscoveryOpen)
+        if(FD[DISCOVERY] != -1)
         {
             shutdown(FD[DISCOVERY], SHUT_RDWR);
+            close(FD[DISCOVERY]);
             FD[DISCOVERY] = -1;
-            isDiscoveryOpen = false;
-            logSys(INFO, "DISCOVERY closing");
+            logSys(INFO, "Connection: DISCOVERY closing");
         }
         else
-            logSys(INFO, "DISCOVERY is closed");
+            logSys(INFO, "Connection: DISCOVERY is closed");
         break;
     case COMMUNICATION:
-        if(isCommunicationOpen)
+        if(FD[COMMUNICATION])
         {
             shutdown(FD[COMMUNICATION], SHUT_RDWR);
+            close(FD[DISCOVERY]);
             FD[COMMUNICATION] = -1;
-            isCommunicationOpen = false;
-            logSys(INFO, "COMMUNICATION closing");
+            logSys(INFO, "Connection: COMMUNICATION closing");
         }
         else
-            logSys(INFO, "COMMUNICATION is closed");
+            logSys(INFO, "Connection: COMMUNICATION is closed");
         break;
     default:
-        logSys(ERROR, "Invalid argument!");
+        logSys(ERROR, "Connection: closeConnection() - Invalid argument!");
         break;
     }
 }
 
-int connection::getDiscoveryFD()
+int Connection::getDiscoveryFD()
 {
     return FD[0];
 }
 
-int connection::getCommunicationFD()
+int Connection::getCommunicationFD()
 {
     return FD[1];
 }
 
-std::string connection::getIPv4()
+std::string Connection::getIPaddress()
 {
-    return ipV4;
-}
-
-std::string connection::getIPv6()
-{
-    return ipV6;
+    return ipAddress;
 }
 
 /**
  * @brief Class maestro::maestro method section
  */
 
-maestro::maestro() : connection::connection()
+Maestro::Maestro() : Connection::Connection()
 {
     clusterID = 0;
     clusterName = "undefined";
 }
 
-maestro::maestro(
+Maestro::Maestro(
     int ID,
     std::string name,
     std::string ipToSet
-) : connection::connection(ipToSet)
+) : Connection::Connection(ipToSet)
 {
     clusterID = ID;
     clusterName = name;
 }
 
-maestro::~maestro()
+Maestro::~Maestro()
 {
 
 }
 
-void maestro::bindConnection(connectionType choosen)
+void Maestro::bindConnection(connectionType choosen)
 {
 
     const int enabler = 1;  //This line exist because can't use &(int){1} in setsockopt
     switch (choosen)
     {
     case DISCOVERY:
-        socketAddr.sin_port = htons(DISCOVERY_PORT);
+        socketAddr.sin6_port = htons(DISCOVERY_PORT);
         if((FD[DISCOVERY] == -1) || (bind(FD[DISCOVERY], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
         {
             logSys(ERROR, "Binding operation failed!");
@@ -218,7 +188,7 @@ void maestro::bindConnection(connectionType choosen)
         
         break;
     case COMMUNICATION:
-        socketAddr.sin_port = htons(COMMUNICATION_PORT);
+        socketAddr.sin6_port = htons(COMMUNICATION_PORT);
         if((FD[COMMUNICATION] == -1) || (bind(FD[COMMUNICATION], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
         {
             logSys(ERROR, "Binding operation failed!");
@@ -236,31 +206,7 @@ void maestro::bindConnection(connectionType choosen)
     }
 }
 
-void maestro::bindConnection6(connectionType choosen)
-{
-    switch (choosen)
-    {
-    case DISCOVERY:
-        socketAddr6.sin6_port = htons(DISCOVERY_PORT);
-        if((FD[DISCOVERY] == -1) || (bind(FD[DISCOVERY], (const sockaddr *)(&socketAddr6), sizeof(socketAddr6))))
-        {
-            logSys(ERROR, "Binding operation failed!");
-        }       
-        break;
-    case COMMUNICATION:
-        socketAddr6.sin6_port = htons(COMMUNICATION_PORT);
-        if((FD[COMMUNICATION] == -1) || (bind(FD[COMMUNICATION], (const sockaddr *)(&socketAddr6), sizeof(socketAddr6))))
-        {
-            logSys(ERROR, "Binding operation failed!");
-        }      
-        break;
-    default:
-        logSys(ERROR, "Invalid argument!");
-        break;
-    }
-}
-
-void maestro::startListening()
+void Maestro::startListening()
 {
     if(listen(FD[COMMUNICATION], MAX_QUEUE))
     {
@@ -268,37 +214,37 @@ void maestro::startListening()
     }
 }
 
-void maestro::acceptRequest()
+void Maestro::acceptRequest()
 {
 
 }
 
-void maestro::createCluster()
+void Maestro::createCluster()
 {
 
 }
 
-void maestro::modifiedCluster()
+void Maestro::modifiedCluster()
 {
 
 }
 
-void maestro::deleteCluster()
+void Maestro::deleteCluster()
 {
 
 }
 
-void maestro::addNodeToCluster()
+void Maestro::addNodeToCluster()
 {
 
 }
 
-void maestro::deleteNodeFromCluster()
+void Maestro::deleteNodeFromCluster()
 {
 
 }
 
-void maestro::checkNodeStatus()
+void Maestro::checkNodeStatus()
 {
 
 }
@@ -307,47 +253,47 @@ void maestro::checkNodeStatus()
  * @brief Class node::node method section
  */
 
-node::node()
+Node::Node()
 {
 
 }
 
-node::~node()
+Node::~Node()
 {
 
 }
 
-void node::findMaestroServer()
+void Node::findMaestroServer()
 {
 
 }
 
-void node::joinCluster()
+void Node::joinCluster()
 {
 
 }
 
-void node::leaveCluster()
+void Node::leaveCluster()
 {
 
 }
 
-void node::queryHardware()
+void Node::queryHardware()
 {
 
 }
 
-void node::querySystemInfo()
+void Node::querySystemInfo()
 {
 
 }
 
-void node::queryLoad()
+void Node::queryLoad()
 {
 
 }
 
-void node::executeCommand()
+void Node::executeCommand()
 {
 
 }
