@@ -16,6 +16,10 @@ void logSys(logLevel level, const std::string& msg)
         std::cout << std::endl << "[ERROR] " << msg << std::endl;
         break;
     
+    case DEBUG:
+        std::cout << std::endl << "[DEBUG] " << msg << std::endl;
+        break;
+    
     default:
         break;
     }

@@ -38,10 +38,12 @@ Connection::Connection(std::string ipToSet)
         // Here is check what IP version will be used
         if(inet_pton(AF_INET6, ipToSet.c_str(), &(socketAddr.sin6_addr)))
         {
+            logSys(DEBUG, "IPv6");
             ipAddress = ipToSet;
         }
-        else if(inet_pton(AF_INET, ipToSet.data(), &v4Cache))
+        else if(inet_pton(AF_INET, ipToSet.c_str(), &v4Cache))
         {
+            logSys(DEBUG, "IPv4");
             socketAddr.sin6_addr.s6_addr[10] = 0xff;
             socketAddr.sin6_addr.s6_addr[11] = 0xff;
             std::memcpy(&socketAddr.sin6_addr.s6_addr[12], &v4Cache, sizeof(v4Cache));
@@ -56,8 +58,7 @@ Connection::Connection(std::string ipToSet)
 
 Connection::~Connection()
 {
-    closeConnection(DISCOVERY);
-    closeConnection(COMMUNICATION);
+    this->closeAllConnection();
 }
 
 void Connection::createDiscovery()
@@ -112,7 +113,7 @@ void Connection::closeConnection(connectionType choosen)
             logSys(INFO, "Connection: DISCOVERY is closed");
         break;
     case COMMUNICATION:
-        if(FD[COMMUNICATION])
+        if(FD[COMMUNICATION] != -1)
         {
             shutdown(FD[COMMUNICATION], SHUT_RDWR);
             close(FD[DISCOVERY]);
@@ -126,6 +127,12 @@ void Connection::closeConnection(connectionType choosen)
         logSys(ERROR, "Connection: closeConnection() - Invalid argument!");
         break;
     }
+}
+
+void Connection::closeAllConnection()
+{
+    this->closeConnection(DISCOVERY);
+    this->closeConnection(COMMUNICATION);
 }
 
 int Connection::getDiscoveryFD()
@@ -155,6 +162,15 @@ Maestro::Maestro() : Connection::Connection()
 
 Maestro::Maestro(
     int ID,
+    std::string name
+) : Connection::Connection()
+{
+    clusterID = ID;
+    clusterName = name;
+}
+
+Maestro::Maestro(
+    int ID,
     std::string name,
     std::string ipToSet
 ) : Connection::Connection(ipToSet)
@@ -178,12 +194,12 @@ void Maestro::bindConnection(connectionType choosen)
         socketAddr.sin6_port = htons(DISCOVERY_PORT);
         if((FD[DISCOVERY] == -1) || (bind(FD[DISCOVERY], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
         {
-            logSys(ERROR, "Binding operation failed!");
+            logSys(ERROR, "Maestro: bindConnection(DISCOVERY) failed!");
         }
         
         if (setsockopt(FD[DISCOVERY], SOL_SOCKET, SO_REUSEADDR, &enabler, sizeof(enabler)) < 0)
         {
-            logSys(ERROR, "Setsockopt operation failed!");
+            logSys(ERROR, "Maestro: bindConnection(DISCOVERY) - Setsockopt operation failed!");
         }
         
         break;
@@ -191,17 +207,34 @@ void Maestro::bindConnection(connectionType choosen)
         socketAddr.sin6_port = htons(COMMUNICATION_PORT);
         if((FD[COMMUNICATION] == -1) || (bind(FD[COMMUNICATION], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
         {
-            logSys(ERROR, "Binding operation failed!");
+            logSys(ERROR, "Maestro: bindConnection(COMMUNICATION) failed!");
         }    
         
         if (setsockopt(FD[COMMUNICATION], SOL_SOCKET, SO_REUSEADDR, &enabler, sizeof(enabler)) < 0)
         {
-            logSys(ERROR, "Setsockopt operation failed!");
+            logSys(ERROR, "Maestro: bindConnection(COMMUNICATION) - Setsockopt operation failed!");
         }
 
         break;
     default:
-        logSys(ERROR, "Invalid argument!");
+        logSys(ERROR, "Maestro: bindConnection() - Invalid argument!");
+        break;
+    }
+}
+
+void Maestro::startServer(connectionType choosen)
+{
+    switch (choosen)
+    {
+    case DISCOVERY:
+        // mainWorkers[DISCOVERY] = std::thread(&Maestro::startListening, this);
+        break;
+    
+    case COMMUNICATION:
+        communicationWorker = std::thread(&Maestro::startListening, this);
+        break;
+    
+    default:
         break;
     }
 }
@@ -212,6 +245,16 @@ void Maestro::startListening()
     {
         logSys(ERROR, "Listen operation failed!");
     }
+    while (true)
+    {
+        logSys(DEBUG, "Maestro: Inside Thread");
+    }
+    
+    
+    // unsigned int microsecond = 1000000;
+    // usleep(30 * microsecond);//sleeps for 3 second
+
+    // communicationWorker.join();
 }
 
 void Maestro::acceptRequest()

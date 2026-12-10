@@ -6,6 +6,8 @@
 #include    <netinet/in.h>
 #include    <arpa/inet.h>
 #include    <bits/stdc++.h>
+#include    <thread>
+#include    <unistd.h>
 
 #include    "dataset.hpp"
 #include    "logSystem.hpp"
@@ -15,7 +17,7 @@ class Connection
     protected:
 
         std::vector<int>            FD = {-1, -1};  // 0 - DISCOVERY, 1 - COMMUNICATION
-        
+
         std::string                 ipAddress;
 
         sockaddr_in6                socketAddr, peerAddr;
@@ -31,6 +33,7 @@ class Connection
         void createDiscovery();
         void createCommunication();
         void closeConnection(connectionType choosen);
+        void closeAllConnection();
         
         int getDiscoveryFD();
         int getCommunicationFD();
@@ -44,18 +47,19 @@ class Connection
 class Maestro : public Connection
 {
     private:
-        int             clusterID;
-        std::string     clusterName;
-
+        int                         clusterID;
+        std::string                 clusterName;
+        std::thread                 discoveryWorker; // This variable contains discovery server Thread;
+        std::thread                 communicationWorker; // This variable contains communication server Thread;
     public:
 
         Maestro();
+        Maestro(int ID, std::string name);
         Maestro(int ID, std::string name, std::string ipToSet);
         ~Maestro();
 
         void bindConnection(connectionType choosen);
-        void startListening();
-        void acceptRequest();
+        void startServer(connectionType choosen);
 
         void createCluster();
         void modifiedCluster();
@@ -64,6 +68,11 @@ class Maestro : public Connection
         void addNodeToCluster();
         void deleteNodeFromCluster();
         void checkNodeStatus();
+
+    private:
+
+        void startListening();
+        void acceptRequest();
 
 };
 

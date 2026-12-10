@@ -29,7 +29,8 @@ enum logLevel
 {
     INFO,
     WARNING,
-    ERROR
+    ERROR,
+    DEBUG
 };
 
 struct cpu
