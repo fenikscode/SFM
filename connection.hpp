@@ -19,6 +19,7 @@ class Connection
         std::vector<int>            FD = {-1, -1};  // 0 - DISCOVERY, 1 - COMMUNICATION
 
         std::string                 ipAddress;
+        std::string                 mainBuffer;
 
         sockaddr_in6                socketAddr, peerAddr;
 
@@ -39,7 +40,8 @@ class Connection
         int getCommunicationFD();
         std::string getIPaddress();
 
-        // void setIPv4();
+        void setSocketStruct(std::string ipToSet);
+        void setSocketStruct(std::string ipToSet, int portToSet);
         // void setIPv6();
 
 };
@@ -51,6 +53,10 @@ class Maestro : public Connection
         std::string                 clusterName;
         std::thread                 discoveryWorker; // This variable contains discovery server Thread;
         std::thread                 communicationWorker; // This variable contains communication server Thread;
+
+        bool                        discoveryThreadFlag = false;
+        bool                        communicationThreadFlag = false;
+
     public:
 
         Maestro();
@@ -73,6 +79,7 @@ class Maestro : public Connection
 
         void startListening();
         void acceptRequest();
+        void discoveryHandler();
 
 };
 
@@ -96,9 +103,11 @@ class Node : public Connection
 
     public:
         Node();
+        Node(int ID, std::string name);
+        Node(int ID, std::string name, std::string ipToSet);
         ~Node();
 
-        void findMaestroServer();
+        void findMaestroServer(std::string broadcastAddress);
         void joinCluster();
         void leaveCluster();
 

@@ -8,6 +8,9 @@ Connection::Connection()
 {
     // This default constructor setup all values
 
+    std::memset(&socketAddr, 0, sizeof(sockaddr_in6));   // Clean memory
+    std::memset(&peerAddr, 0, sizeof(sockaddr_in6));   // Clean memory
+
     socketAddr.sin6_family = AF_INET6;
     socketAddr.sin6_addr = in6addr_any;
     socketAddr.sin6_port = htons(0);    //Default value WILL be change in creation of FD
@@ -26,33 +29,10 @@ Connection::Connection(std::string ipToSet)
      */
 
     std::memset(&socketAddr, 0, sizeof(sockaddr_in6));   // Clean memory
+    std::memset(&peerAddr, 0, sizeof(sockaddr_in6));   // Clean memory
     socketAddr.sin6_family = AF_INET6;
 
-    if(ipToSet.empty())
-    {
-        throw std::invalid_argument("Connection: Constrator failed - Empty IP");
-    }
-    else
-    {
-        in_addr v4Cache;
-        // Here is check what IP version will be used
-        if(inet_pton(AF_INET6, ipToSet.c_str(), &(socketAddr.sin6_addr)))
-        {
-            logSys(DEBUG, "IPv6");
-            ipAddress = ipToSet;
-        }
-        else if(inet_pton(AF_INET, ipToSet.c_str(), &v4Cache))
-        {
-            logSys(DEBUG, "IPv4");
-            socketAddr.sin6_addr.s6_addr[10] = 0xff;
-            socketAddr.sin6_addr.s6_addr[11] = 0xff;
-            std::memcpy(&socketAddr.sin6_addr.s6_addr[12], &v4Cache, sizeof(v4Cache));
-        }
-        else
-        {
-            throw std::invalid_argument("Connection: Constrator failed - Invalid IPv4/IPv6 address");
-        }
-    }
+    setSocketStruct(ipToSet);
     
 }
 
@@ -116,7 +96,7 @@ void Connection::closeConnection(connectionType choosen)
         if(FD[COMMUNICATION] != -1)
         {
             shutdown(FD[COMMUNICATION], SHUT_RDWR);
-            close(FD[DISCOVERY]);
+            close(FD[COMMUNICATION]);
             FD[COMMUNICATION] = -1;
             logSys(INFO, "Connection: COMMUNICATION closing");
         }
@@ -148,6 +128,69 @@ int Connection::getCommunicationFD()
 std::string Connection::getIPaddress()
 {
     return ipAddress;
+}
+
+void Connection::setSocketStruct(std::string ipToSet)
+{
+    if(ipToSet.empty())
+    {
+        throw std::invalid_argument("Connection: setSocketStruct() failed - Empty IP");
+    }
+    else
+    {
+        in_addr v4Cache;
+        // Here is check what IP version will be used
+        if(inet_pton(AF_INET6, ipToSet.c_str(), &(socketAddr.sin6_addr)))
+        {
+            logSys(DEBUG, "IPv6");
+            ipAddress = ipToSet;
+        }
+        else if(inet_pton(AF_INET, ipToSet.c_str(), &v4Cache))
+        {
+            logSys(DEBUG, "IPv4");
+            socketAddr.sin6_addr.s6_addr[10] = 0xff;
+            socketAddr.sin6_addr.s6_addr[11] = 0xff;
+            std::memcpy(&socketAddr.sin6_addr.s6_addr[12], &v4Cache, sizeof(v4Cache));
+        }
+        else
+        {
+            throw std::invalid_argument("Connection: setSocketStruct() failed - Invalid IPv4/IPv6 address");
+        }
+    }
+}
+
+void Connection::setSocketStruct(std::string ipToSet, int portToSet)
+{
+    if(ipToSet.empty())
+    {
+        throw std::invalid_argument("Connection: setSocketStruct() failed - Empty IP");
+    }
+    else if(portToSet >= 1 && portToSet <= 65535)
+    {
+        in_addr v4Cache;
+        socketAddr.sin6_port = htons(portToSet);
+        // Here is check what IP version will be used
+        if(inet_pton(AF_INET6, ipToSet.c_str(), &(socketAddr.sin6_addr)))
+        {
+            logSys(DEBUG, "IPv6");
+            ipAddress = ipToSet;
+        }
+        else if(inet_pton(AF_INET, ipToSet.c_str(), &v4Cache))
+        {
+            logSys(DEBUG, "IPv4");
+            socketAddr.sin6_addr.s6_addr[10] = 0xff;
+            socketAddr.sin6_addr.s6_addr[11] = 0xff;
+            std::memcpy(&socketAddr.sin6_addr.s6_addr[12], &v4Cache, sizeof(v4Cache));
+        }
+        else
+        {
+            throw std::invalid_argument("Connection: setSocketStruct() failed - Invalid IPv4/IPv6 address");
+        }
+    }
+    else
+    {
+        throw std::invalid_argument("Connection: setSocketStruct() failed - Port number out of range");
+    }
 }
 
 /**
@@ -191,30 +234,36 @@ void Maestro::bindConnection(connectionType choosen)
     switch (choosen)
     {
     case DISCOVERY:
-        socketAddr.sin6_port = htons(DISCOVERY_PORT);
+        setSocketStruct("192.168.10.255", DISCOVERY_PORT); //This line is for testing
+        
+        if (setsockopt(FD[DISCOVERY], SOL_SOCKET, SO_REUSEADDR, &enabler, sizeof(enabler)) < 0)
+        {
+            logSys(ERROR, "Maestro: bindConnection(DISCOVERY) - Setsockopt (SO_REUSEADDR) operation failed!");
+        }
+
+        if (setsockopt(FD[DISCOVERY], SOL_SOCKET, SO_BROADCAST, &enabler, sizeof(enabler)) < 0)
+        {
+            logSys(ERROR, "Maestro: bindConnection(DISCOVERY) - Setsockopt (SO_BROADCAST) operation failed!");
+        }
+        
         if((FD[DISCOVERY] == -1) || (bind(FD[DISCOVERY], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
         {
             logSys(ERROR, "Maestro: bindConnection(DISCOVERY) failed!");
         }
         
-        if (setsockopt(FD[DISCOVERY], SOL_SOCKET, SO_REUSEADDR, &enabler, sizeof(enabler)) < 0)
-        {
-            logSys(ERROR, "Maestro: bindConnection(DISCOVERY) - Setsockopt operation failed!");
-        }
-        
         break;
     case COMMUNICATION:
         socketAddr.sin6_port = htons(COMMUNICATION_PORT);
-        if((FD[COMMUNICATION] == -1) || (bind(FD[COMMUNICATION], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
-        {
-            logSys(ERROR, "Maestro: bindConnection(COMMUNICATION) failed!");
-        }    
         
         if (setsockopt(FD[COMMUNICATION], SOL_SOCKET, SO_REUSEADDR, &enabler, sizeof(enabler)) < 0)
         {
             logSys(ERROR, "Maestro: bindConnection(COMMUNICATION) - Setsockopt operation failed!");
         }
-
+        
+        if((FD[COMMUNICATION] == -1) || (bind(FD[COMMUNICATION], (const sockaddr *)(&socketAddr), sizeof(socketAddr))))
+        {
+            logSys(ERROR, "Maestro: bindConnection(COMMUNICATION) failed!");
+        }    
         break;
     default:
         logSys(ERROR, "Maestro: bindConnection() - Invalid argument!");
@@ -227,14 +276,17 @@ void Maestro::startServer(connectionType choosen)
     switch (choosen)
     {
     case DISCOVERY:
-        // mainWorkers[DISCOVERY] = std::thread(&Maestro::startListening, this);
+        discoveryThreadFlag = true;
+        discoveryWorker = std::thread(&Maestro::discoveryHandler, this);
         break;
     
     case COMMUNICATION:
+        communicationThreadFlag = true;
         communicationWorker = std::thread(&Maestro::startListening, this);
         break;
     
     default:
+        logSys(ERROR, "Maestro: startServer() - Invalid argument!");
         break;
     }
 }
@@ -243,18 +295,36 @@ void Maestro::startListening()
 {
     if(listen(FD[COMMUNICATION], MAX_QUEUE))
     {
-        logSys(ERROR, "Listen operation failed!");
+        logSys(ERROR, "Maestro: startListening() failed!");
     }
     while (true)
     {
         logSys(DEBUG, "Maestro: Inside Thread");
     }
-    
-    
-    // unsigned int microsecond = 1000000;
-    // usleep(30 * microsecond);//sleeps for 3 second
+}
 
-    // communicationWorker.join();
+void Maestro::discoveryHandler()
+{
+    while (true)
+    {
+        int n;
+        mainBuffer.resize(MAX_BUFFER);
+
+        logSys(INFO, "DISCOVERY: Waiting for message...");
+
+        n = recv(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0);
+
+        if(n < 0)
+        {
+            logSysError(errno);
+            logSys(ERROR, "Maestro: discoveryHandler - recv failed!");
+        }
+
+        mainBuffer.resize(n);
+        logSys(INFO, "DISCOVERY: Message recv!");
+        logSys(DEBUG, mainBuffer);
+    }
+    
 }
 
 void Maestro::acceptRequest()
@@ -296,9 +366,29 @@ void Maestro::checkNodeStatus()
  * @brief Class node::node method section
  */
 
-Node::Node()
+Node::Node() : Connection::Connection()
 {
+    nodeID = 0;
+    nodeName = "undefined";
+}
 
+Node::Node(
+    int ID,
+    std::string name
+) : Connection::Connection()
+{
+    nodeID = ID;
+    nodeName = name;
+}
+
+Node::Node(
+    int ID,
+    std::string name,
+    std::string ipToSet
+) : Connection::Connection(ipToSet)
+{
+    nodeID = ID;
+    nodeName = name;
 }
 
 Node::~Node()
@@ -306,9 +396,24 @@ Node::~Node()
 
 }
 
-void Node::findMaestroServer()
+void Node::findMaestroServer(std::string broadcastAddress)
 {
+    const int enabler = 1;  //This line exist because can't use &(int){1} in setsockopt again!
 
+    if (setsockopt(FD[DISCOVERY], SOL_SOCKET, SO_BROADCAST, &enabler, sizeof(enabler)) < 0)
+    {
+        logSys(ERROR, "Node: findMaestroServer() - Setsockopt operation failed!");
+    }
+
+    setSocketStruct(broadcastAddress, DISCOVERY_PORT);
+
+    mainBuffer = "Hello";
+
+    if (sendto(FD[DISCOVERY], mainBuffer.c_str(), mainBuffer.size(), 0,
+            (const sockaddr *)(&socketAddr), (sizeof(socketAddr))) < 0)
+    {
+        logSys(ERROR, "Node: findMaestroServer() - Sendto failed!");
+    }
 }
 
 void Node::joinCluster()

@@ -1,4 +1,5 @@
 #include    "logSystem.hpp"
+#include    <string.h>
 
 void logSys(logLevel level, const std::string& msg)
 {
@@ -23,4 +24,9 @@ void logSys(logLevel level, const std::string& msg)
     default:
         break;
     }
+}
+
+void logSysError(int err)
+{
+    std::cout << std::endl << "[SYSTEM ERROR] " <<  std::string(strerror(err)) << " - " << std::to_string(err) << std::endl;
 }

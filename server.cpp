@@ -16,9 +16,19 @@ int main(void) {
     server.createDiscovery();
 
     server.bindConnection(DISCOVERY);
-    server.bindConnection(COMMUNICATION);
+    // server.bindConnection(COMMUNICATION);
 
-    server.startServer(COMMUNICATION);
+    server.startServer(DISCOVERY);
+
+    while (true)
+    {
+        unsigned int microsecond = 1000000;
+        usleep(10 * microsecond);//sleeps for 3 second
+        logSys(DEBUG, "Main Loop: Sleep 10s");
+
+        // communicationWorker.join();
+    }
+    
 
     server.closeConnection(DISCOVERY);
     server.closeConnection(COMMUNICATION);
