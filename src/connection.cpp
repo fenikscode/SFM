@@ -1,4 +1,4 @@
-#include "connection.hpp"
+#include "connection/connection.hpp"
 
 /**
  * @brief Class connection::connection method section
@@ -47,7 +47,7 @@ void Connection::createDiscovery()
         logSys(WARNING, "Connection: createDiscovery() failed - File descriptor exist!");
     else
     {
-        int cacheFD;
+        u_int16_t cacheFD;
 
         if((cacheFD = socket(AF_INET6, SOCK_DGRAM, 0)) < 0)
         {
@@ -66,7 +66,7 @@ void Connection::createCommunication()
         logSys(WARNING, "Communication FD already exist");
     else
     {
-        int cacheFD;
+        u_int16_t cacheFD;
         if((cacheFD = socket(AF_INET6, SOCK_STREAM, 0)) < 0)
         {
             logSys(ERROR, "Connection: Socket creation failed!");

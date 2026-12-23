@@ -1,6 +1,4 @@
-#include    "connection.hpp"
-
-
+#include    "connection/connection.hpp"
 
 void simpleTEST();
 
@@ -24,7 +22,7 @@ int main(void) {
     {
         unsigned int microsecond = 1000000;
         usleep(10 * microsecond);//sleeps for 3 second
-        logSys(DEBUG, "Main Loop: Sleep 10s");
+        logSys(DEBUG, "Main Loop: Sleep 1s");
 
         // communicationWorker.join();
     }

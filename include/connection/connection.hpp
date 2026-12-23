@@ -1,16 +1,9 @@
 #pragma once
 
-#include    <iostream>
-#include    <vector>
-#include    <sys/socket.h>
-#include    <netinet/in.h>
-#include    <arpa/inet.h>
-#include    <bits/stdc++.h>
-#include    <thread>
-#include    <unistd.h>
+#include    "common/common.hpp"    //Contain all useful libs
 
-#include    "dataset.hpp"
-#include    "logSystem.hpp"
+#include    "common/dataset.hpp"
+#include    "logSystem/logSystem.hpp"
 
 class Connection
 {
@@ -49,7 +42,7 @@ class Connection
 class Maestro : public Connection
 {
     private:
-        int                         clusterID;
+        u_int16_t                   clusterID;
         std::string                 clusterName;
         std::thread                 discoveryWorker; // This variable contains discovery server Thread;
         std::thread                 communicationWorker; // This variable contains communication server Thread;
@@ -86,7 +79,7 @@ class Maestro : public Connection
 class Node : public Connection
 {
     private:
-        int                     nodeID;
+        u_int16_t               nodeID;
         std::string             nodeName;
 
         std::string             machineName;

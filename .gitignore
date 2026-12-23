@@ -1,0 +1,11 @@
+# CMake build output
+build/
+
+# Valgrind / core dumps
+vgcore.*
+core.*
+
+# clangd / editor files
+.cache/
+compile_commands.json
+.vscode/

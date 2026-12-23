@@ -1,5 +1,6 @@
-#include    "logSystem.hpp"
-#include    <string.h>
+#include    "common/common.hpp"    //Contain all useful libs
+
+#include    "logSystem/logSystem.hpp"
 
 void logSys(logLevel level, const std::string& msg)
 {

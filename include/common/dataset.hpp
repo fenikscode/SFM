@@ -1,5 +1,7 @@
 #pragma once
 
+#include    "common/common.hpp"    //Contain all useful libs
+
 #define     DISCOVERY_PORT      56650
 #define     COMMUNICATION_PORT  56651
 #define     MAX_QUEUE           10
@@ -34,14 +36,32 @@ enum logLevel
     DEBUG
 };
 
+enum class messageTypes : uint8_t
+{
+    UNDEFINED,
+    DISCOVERY_REQUEST,
+    DISCOVERY_REPLAY,
+    COMMUNICATION_INFO,
+    COMMUNICATION_CPU,
+    COMMUNICATION_MEMORY,
+    COMMUNICATION_STORAGE,
+    COMMUNICATION_INTERFACE
+};
+
+enum class messageVersion : uint8_t
+{
+    UNDEFINED,
+    ALPHA
+};
+
 struct cpu
 {
     std::string     model;
     std::string     architecture;
 
-    int             coreSockets;
-    int             coreCount;
-    int             threadCount;
+    uint16_t        coreSockets;
+    uint16_t        coreCount;
+    uint16_t        threadCount;
 
     float           activeUsage;
     float           avgUsage;
@@ -51,13 +71,13 @@ struct cpu
 
 struct memory
 {
-    int             memTotal;
-    int             memFree;
-    int             memAvailable;
+    uint16_t        memTotal;
+    uint16_t        memFree;
+    uint16_t        memAvailable;
 
-    int             swapTotal;
-    int             swapFree;
-    int             swapCached;
+    uint16_t        swapTotal;
+    uint16_t        swapFree;
+    uint16_t        swapCached;
 };
 
 struct storage
@@ -75,7 +95,7 @@ struct interface
     std::string     name;
     std::string     macAddress;
     
-    int             mtu;
-    int             packetsReceived;
-    int             packetsSend;
+    uint16_t        mtu;
+    uint16_t        packetsReceived;
+    uint16_t        packetsSend;
 };
