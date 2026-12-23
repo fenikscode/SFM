@@ -7,16 +7,24 @@
 class Message
 {
     private:
-        messageTypes        msgTyp;
-        messageVersion      version;
-        uint32_t            length;
-        std::string         data;
+        messageTypes            msgTyp;
+        messageVersion          version;
+        uint32_t                length;
+        std::string             data;
+
+        uint8_t                 cacheBuffer;
         
     public:
         Message();
-        Message(messageTypes mType, messageVersion mVersion, uint32_t len, std::string data);
+        Message(messageTypes mType, messageVersion mVersion, std::string data);
         ~Message();
 
-        std::string networkToHost();
-        std::string hostToNetwork();
+        void networkToHost(std::vector<uint8_t> recvMessage);   //This function overwrites the content of the object
+        std::vector<uint8_t> hostToNetwork();    //This function generate byte-stream for sending
+
+        messageTypes getTyp();
+        messageVersion getVersion();
+        uint32_t getLength();
+        std::string getData();
+
 };

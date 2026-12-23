@@ -4,6 +4,7 @@
 
 #include    "common/dataset.hpp"
 #include    "logSystem/logSystem.hpp"
+#include    "message/message.hpp"
 
 class Connection
 {

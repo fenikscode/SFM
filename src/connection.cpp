@@ -11,9 +11,9 @@ Connection::Connection()
     std::memset(&socketAddr, 0, sizeof(sockaddr_in6));   // Clean memory
     std::memset(&peerAddr, 0, sizeof(sockaddr_in6));   // Clean memory
 
-    socketAddr.sin6_family = AF_INET6;
-    socketAddr.sin6_addr = in6addr_any;
-    socketAddr.sin6_port = htons(0);    //Default value WILL be change in creation of FD
+    this->socketAddr.sin6_family = AF_INET6;
+    this->socketAddr.sin6_addr = in6addr_any;
+    this->socketAddr.sin6_port = htons(0);    //Default value WILL be change in creation of FD
 
     //Small workaround for C
     //Function below requierd char * pointer
@@ -30,7 +30,7 @@ Connection::Connection(std::string ipToSet)
 
     std::memset(&socketAddr, 0, sizeof(sockaddr_in6));   // Clean memory
     std::memset(&peerAddr, 0, sizeof(sockaddr_in6));   // Clean memory
-    socketAddr.sin6_family = AF_INET6;
+    this->socketAddr.sin6_family = AF_INET6;
 
     setSocketStruct(ipToSet);
     
@@ -199,8 +199,8 @@ void Connection::setSocketStruct(std::string ipToSet, int portToSet)
 
 Maestro::Maestro() : Connection::Connection()
 {
-    clusterID = 0;
-    clusterName = "undefined";
+    this->clusterID = 0;
+    this->clusterName = "undefined";
 }
 
 Maestro::Maestro(
@@ -208,8 +208,8 @@ Maestro::Maestro(
     std::string name
 ) : Connection::Connection()
 {
-    clusterID = ID;
-    clusterName = name;
+    this->clusterID = ID;
+    this->clusterName = name;
 }
 
 Maestro::Maestro(
@@ -218,8 +218,8 @@ Maestro::Maestro(
     std::string ipToSet
 ) : Connection::Connection(ipToSet)
 {
-    clusterID = ID;
-    clusterName = name;
+    this->clusterID = ID;
+    this->clusterName = name;
 }
 
 Maestro::~Maestro()
@@ -368,8 +368,8 @@ void Maestro::checkNodeStatus()
 
 Node::Node() : Connection::Connection()
 {
-    nodeID = 0;
-    nodeName = "undefined";
+    this->nodeID = 0;
+    this->nodeName = "undefined";
 }
 
 Node::Node(
@@ -377,8 +377,8 @@ Node::Node(
     std::string name
 ) : Connection::Connection()
 {
-    nodeID = ID;
-    nodeName = name;
+    this->nodeID = ID;
+    this->nodeName = name;
 }
 
 Node::Node(
@@ -387,8 +387,8 @@ Node::Node(
     std::string ipToSet
 ) : Connection::Connection(ipToSet)
 {
-    nodeID = ID;
-    nodeName = name;
+    this->nodeID = ID;
+    this->nodeName = name;
 }
 
 Node::~Node()
