@@ -13,7 +13,7 @@ class Connection
         std::vector<int>            FD = {-1, -1};  // 0 - DISCOVERY, 1 - COMMUNICATION
 
         std::string                 ipAddress;
-        std::string                 mainBuffer;
+        std::vector<uint8_t>        mainBuffer;
 
         sockaddr_in6                socketAddr, peerAddr;
 
@@ -43,7 +43,7 @@ class Connection
 class Maestro : public Connection
 {
     private:
-        u_int16_t                   clusterID;
+        uint16_t                    clusterID;
         std::string                 clusterName;
         std::thread                 discoveryWorker; // This variable contains discovery server Thread;
         std::thread                 communicationWorker; // This variable contains communication server Thread;
@@ -80,7 +80,7 @@ class Maestro : public Connection
 class Node : public Connection
 {
     private:
-        u_int16_t               nodeID;
+        uint16_t                nodeID;
         std::string             nodeName;
 
         std::string             machineName;

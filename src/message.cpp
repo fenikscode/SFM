@@ -65,3 +65,40 @@ std::vector<uint8_t> Message::hostToNetwork()
 
     return cacheBuffer;
 }
+
+void Message::changeTyp(const messageTypes &newTyp)
+{
+    msgTyp = newTyp;
+}
+
+void Message::changeVersion(const messageVersion newVersion)
+{
+    version = newVersion;
+}
+
+void Message::changeData(const std::string &newData)
+{
+    if(newData.empty())
+    {
+        logSys(ERROR, "Message: changeData() - Data can't be empty!");
+    }
+    else
+    {
+        data = newData;
+    }
+}
+
+messageTypes Message::getTyp()
+{
+    return msgTyp;
+}
+
+messageVersion Message::getVersion()
+{
+    return version;
+}
+
+std::string Message::getData()
+{
+    return data;
+}

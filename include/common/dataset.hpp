@@ -68,6 +68,22 @@ struct cpu
     float           avgUsage;
     float           frequency;
 
+    std::string compressToString()
+    {
+        std::string fullTransfer;
+
+        fullTransfer = "MODEL=" + model +
+        "!ARCH=" + architecture + "!CS=" +
+        std::to_string(coreSockets) + "!CC=" +
+        std::to_string(coreCount) + "!TC=" +
+        std::to_string(threadCount) + "!AU=" +
+        std::to_string(activeUsage) + "!AVGU=" +
+        std::to_string(avgUsage) + "!F=" +
+        std::to_string(frequency) + "!";
+
+        return fullTransfer;
+    }
+
 };
 
 struct memory

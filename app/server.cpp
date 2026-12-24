@@ -6,58 +6,31 @@ int main(void) {
 
     //simpleTEST();
 
-    // unsigned int microsecond = 1000000;
+    unsigned int microsecond = 1000000;
 
-    // Maestro server(1000, "Test", "::");
+    Maestro server(1000, "Test", "::");
 
-    // server.createCommunication();
-    // server.createDiscovery();
+    server.createCommunication();
+    server.createDiscovery();
 
-    // server.bindConnection(DISCOVERY);
-    // // server.bindConnection(COMMUNICATION);
+    server.bindConnection(DISCOVERY);
+    // server.bindConnection(COMMUNICATION);
 
-    // server.startServer(DISCOVERY);
+    server.startServer(DISCOVERY);
 
-    // while (true)
-    // {
-    //     unsigned int microsecond = 1000000;
-    //     usleep(10 * microsecond);//sleeps for 3 second
-    //     logSys(DEBUG, "Main Loop: Sleep 1s");
-
-    //     // communicationWorker.join();
-    // }
-    
-
-    // server.closeConnection(DISCOVERY);
-    // server.closeConnection(COMMUNICATION);
-
-    Message test(
-        messageTypes::COMMUNICATION_INFO,
-        messageVersion::ALPHA,
-        "Hello World from Linux"
-    );
-
-    Message test2;
-
-    std::vector<uint8_t> msg = test.hostToNetwork();
-
-    for (uint8_t b : msg)
+    while (true)
     {
-        std::cout << static_cast<int>(b) << ' ';
+        unsigned int microsecond = 1000000;
+        usleep(10 * microsecond);//sleeps for 3 second
+        logSys(DEBUG, "Main Loop: Sleep 1s");
+
+        // communicationWorker.join();
     }
 
-    std::cout << std::endl;
 
-    test2.networkToHost(msg);
+    server.closeConnection(DISCOVERY);
+    server.closeConnection(COMMUNICATION);
 
-    std::vector<uint8_t> msg2 = test2.hostToNetwork();
-
-    for (uint8_t b : msg2)
-    {
-        std::cout << static_cast<int>(b) << ' ';
-    }
-        
-    std::cout << std::endl;
 
     return 0;
 }

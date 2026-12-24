@@ -312,7 +312,12 @@ void Maestro::discoveryHandler()
 
         logSys(INFO, "DISCOVERY: Waiting for message...");
 
+        Message newRespond;     //This is empty object
+
         n = recv(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0);
+
+        logSys(DEBUG, "Recved data");
+        logSys(DEBUG, "N value is: " + std::to_string(n));
 
         if(n < 0)
         {
@@ -321,8 +326,11 @@ void Maestro::discoveryHandler()
         }
 
         mainBuffer.resize(n);
+        
+        newRespond.networkToHost(mainBuffer);
+        
         logSys(INFO, "DISCOVERY: Message recv!");
-        logSys(DEBUG, mainBuffer);
+        logSys(DEBUG, newRespond.getData());
     }
     
 }
@@ -407,10 +415,25 @@ void Node::findMaestroServer(std::string broadcastAddress)
 
     setSocketStruct(broadcastAddress, DISCOVERY_PORT);
 
-    mainBuffer = "Hello";
+    Message newRequest(
+        messageTypes::DISCOVERY_REQUEST,
+        messageVersion::ALPHA,
+        "ID=" + std::to_string(nodeID)
+    );
 
-    if (sendto(FD[DISCOVERY], mainBuffer.c_str(), mainBuffer.size(), 0,
-            (const sockaddr *)(&socketAddr), (sizeof(socketAddr))) < 0)
+    logSys(DEBUG, "ID=" + std::to_string(nodeID));
+
+    for (uint8_t b : mainBuffer)
+        std::cout << static_cast<int>(b) << ' ';
+    std::cout << std::endl;
+
+    mainBuffer = newRequest.hostToNetwork();
+
+    for (uint8_t b : mainBuffer)
+        std::cout << static_cast<int>(b) << ' ';
+    std::cout << std::endl;
+
+    if (sendto(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0, (const sockaddr *)(&socketAddr), (sizeof(socketAddr))) < 0)
     {
         logSys(ERROR, "Node: findMaestroServer() - Sendto failed!");
     }

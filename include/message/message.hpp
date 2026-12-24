@@ -22,9 +22,12 @@ class Message
         void networkToHost(std::vector<uint8_t> recvMessage);   //This function overwrites the content of the object
         std::vector<uint8_t> hostToNetwork();    //This function generate byte-stream for sending
 
+        void changeTyp(const messageTypes &newTyp);
+        void changeVersion(const messageVersion newVersion);
+        void changeData(const std::string &newData);
+
         messageTypes getTyp();
         messageVersion getVersion();
-        uint32_t getLength();
         std::string getData();
 
 };
