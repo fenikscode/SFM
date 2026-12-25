@@ -2,8 +2,10 @@
 
 #include    "common/common.hpp"    //Contain all useful libs
 
-#include    "common/dataset.hpp"
 #include    "logSystem/logSystem.hpp"
+#include    "common/tools.hpp"
+#include    "common/dataset.hpp"
+#include    "common/database.hpp"
 #include    "message/message.hpp"
 
 class Connection
@@ -44,18 +46,21 @@ class Maestro : public Connection
 {
     private:
         uint16_t                    clusterID;
+        uint16_t                    clusterSize;
         std::string                 clusterName;
         std::thread                 discoveryWorker; // This variable contains discovery server Thread;
         std::thread                 communicationWorker; // This variable contains communication server Thread;
 
         bool                        discoveryThreadFlag = false;
         bool                        communicationThreadFlag = false;
+        
+        std::vector<nodeTable>      nodeDatabase;
 
     public:
 
         Maestro();
-        Maestro(int ID, std::string name);
-        Maestro(int ID, std::string name, std::string ipToSet);
+        Maestro(int ID, std::string name, u_int16_t sizeOfDatabase);
+        Maestro(int ID, std::string name, u_int16_t sizeOfDatabase, std::string ipToSet);
         ~Maestro();
 
         void bindConnection(connectionType choosen);

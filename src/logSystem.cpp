@@ -31,28 +31,3 @@ void logSysError(int err)
 {
     std::cout << std::endl << "[SYSTEM ERROR] " <<  std::string(strerror(err)) << " - " << std::to_string(err) << std::endl;
 }
-
-std::string runCommand(const std::string& command)
-{
-    std::string shellRespond;
-    std::string buffer;
-
-    buffer.resize(MAX_BUFFER);
-    
-    FILE* pipe = popen(command.c_str(), "r");
-
-    if(!pipe)
-    {
-        logSys(ERROR, "runCommand() - Failed!");
-        exit(1);
-    }
-
-    while(fgets(buffer.data(), buffer.size(), pipe))
-    {
-        shellRespond.append(buffer);
-    }
-
-    pclose(pipe);
-    return shellRespond;
-
-}

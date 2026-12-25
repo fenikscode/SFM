@@ -201,25 +201,33 @@ Maestro::Maestro() : Connection::Connection()
 {
     this->clusterID = 0;
     this->clusterName = "undefined";
-}
-
-Maestro::Maestro(
-    int ID,
-    std::string name
-) : Connection::Connection()
-{
-    this->clusterID = ID;
-    this->clusterName = name;
+    this->nodeDatabase.reserve(NODE_DATABASE_SIZE);
+    this->clusterSize = NODE_DATABASE_SIZE;
 }
 
 Maestro::Maestro(
     int ID,
     std::string name,
+    u_int16_t sizeOfDatabase
+) : Connection::Connection()
+{
+    this->clusterID = ID;
+    this->clusterName = name;
+    this->nodeDatabase.reserve(sizeOfDatabase);
+    this->clusterSize = sizeOfDatabase;
+}
+
+Maestro::Maestro(
+    int ID,
+    std::string name,
+    u_int16_t sizeOfDatabase,
     std::string ipToSet
 ) : Connection::Connection(ipToSet)
 {
     this->clusterID = ID;
     this->clusterName = name;
+    this->nodeDatabase.reserve(sizeOfDatabase);
+    this->clusterSize = sizeOfDatabase;
 }
 
 Maestro::~Maestro()
@@ -305,18 +313,24 @@ void Maestro::startListening()
 
 void Maestro::discoveryHandler()
 {
+    skipRequest:
+
     while (true)
     {
         int n;
+        std::memset(&peerAddr, 0, sizeof(sockaddr_in6));   // Clean memory
+
         mainBuffer.resize(MAX_BUFFER);
 
         logSys(INFO, "DISCOVERY: Waiting for message...");
 
         Message newRespond;     //This is empty object
 
-        n = recv(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0);
+        socklen_t peerLen = sizeof(peerAddr);
 
-        logSys(DEBUG, "Recved data");
+        n = recvfrom(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0, (sockaddr *)(&peerAddr), &peerLen);
+
+        logSys(DEBUG, "Recived data");
         logSys(DEBUG, "N value is: " + std::to_string(n));
 
         if(n < 0)
@@ -326,11 +340,54 @@ void Maestro::discoveryHandler()
         }
 
         mainBuffer.resize(n);
-        
         newRespond.networkToHost(mainBuffer);
+
+        logSys(DEBUG, newRespond.getData());
+
+        auto nodeData = split(newRespond.getData(), UNIT_SEPARATOR);
+        
+        switch(newRespond.getTyp())
+        {
+            case messageTypes::DISCOVERY_REQUEST:
+            {
+                for(auto node : nodeDatabase)
+                {
+                    if(std::to_string(node.nodeID) == nodeData[0])
+                    {
+                        logSys(INFO, "DISCOVERY: Node exist in database! Ignoring");
+                        goto skipRequest;
+                    }
+                }
+                
+                nodeTable newNode;
+
+                newNode.nodeID = std::stoi(nodeData[0]);
+                newNode.nodeName = nodeData[1];
+                newNode.addressIP = nodeData[2];
+                nodeDatabase.push_back(newNode);
+
+                break;
+            }
+            default:
+            {
+                logSys(ERROR, "Maestro: discoveryHandler - messageTyp invalid!");
+                break;
+            }
+
+        }
         
         logSys(INFO, "DISCOVERY: Message recv!");
         logSys(DEBUG, newRespond.getData());
+
+        newRespond.changeTyp(messageTypes::DISCOVERY_REPLAY);
+        
+        mainBuffer = newRespond.hostToNetwork();
+
+        if (sendto(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0, (const sockaddr *)(&socketAddr), (sizeof(socketAddr))) < 0)
+        {
+            logSys(ERROR, "Node: findMaestroServer() - Sendto failed!");
+        }
+
     }
     
 }
@@ -415,23 +472,19 @@ void Node::findMaestroServer(std::string broadcastAddress)
 
     setSocketStruct(broadcastAddress, DISCOVERY_PORT);
 
+    std::string nodePayload;
+
+    nodePayload = std::to_string(nodeID) + UNIT_SEPARATOR + nodeName + UNIT_SEPARATOR + ipAddress; 
+
     Message newRequest(
         messageTypes::DISCOVERY_REQUEST,
         messageVersion::ALPHA,
-        "ID=" + std::to_string(nodeID)
+        nodePayload
     );
 
-    logSys(DEBUG, "ID=" + std::to_string(nodeID));
-
-    for (uint8_t b : mainBuffer)
-        std::cout << static_cast<int>(b) << ' ';
-    std::cout << std::endl;
+    logSys(DEBUG, "Payload: " + nodePayload);
 
     mainBuffer = newRequest.hostToNetwork();
-
-    for (uint8_t b : mainBuffer)
-        std::cout << static_cast<int>(b) << ' ';
-    std::cout << std::endl;
 
     if (sendto(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0, (const sockaddr *)(&socketAddr), (sizeof(socketAddr))) < 0)
     {

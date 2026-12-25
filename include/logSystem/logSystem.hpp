@@ -5,4 +5,3 @@
 
 void logSys(logLevel level, const std::string& msg);
 void logSysError(int err);
-std::string runCommand(const std::string& command);
