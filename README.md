@@ -45,16 +45,13 @@ Klasa dziedziczy po message ale ma już bardziej zawężone działanie w obszarz
 
 # To do list &#9989;
 
-- Ogranąć Measto Class
-    - Konstructor &#9989
-    - Destructor 
-    - bindConnection 
-    - startListening
-- FIX DESTRUCTOR Connection &#9989 - Done be rewriting all connection class
+- Konfiguracja clustera
+- Wysyłanie danych do serwera 
 
 # Note to myself
 - Ogranąć te cholerne informacje i zacząć kończyć ten projekt zamiast prokrastynować!
 - Jebany nierobie
 - Sposób na przechowywanie danych wektor składający się z nodów I mean zbiór tego czym jest node
 
-    
+
+- 

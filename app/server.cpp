@@ -8,12 +8,12 @@ int main(void) {
 
     unsigned int microsecond = 1000000;
 
-    Maestro server(1000, "Test", 20, "::");
+    Maestro server(1000, "Test", 20, "192.168.10.203");
 
     server.createCommunication();
     server.createDiscovery();
 
-    server.bindConnection(DISCOVERY);
+    server.bindConnection(DISCOVERY, "::");
     // server.bindConnection(COMMUNICATION);
 
     server.startServer(DISCOVERY);

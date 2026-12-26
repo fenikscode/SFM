@@ -38,6 +38,7 @@ class Connection
 
         void setSocketStruct(std::string ipToSet);
         void setSocketStruct(std::string ipToSet, int portToSet);
+        void setPeerStruct(std::string ipToSet);
         // void setIPv6();
 
 };
@@ -63,7 +64,7 @@ class Maestro : public Connection
         Maestro(int ID, std::string name, u_int16_t sizeOfDatabase, std::string ipToSet);
         ~Maestro();
 
-        void bindConnection(connectionType choosen);
+        void bindConnection(connectionType choosen, const std::string& ipToSet);
         void startServer(connectionType choosen);
 
         void createCluster();
@@ -90,7 +91,6 @@ class Node : public Connection
 
         std::string             machineName;
         std::string             osName;
-        std::string             addressIP;
 
         status                  currentStatus;
         role                    currentRole;
