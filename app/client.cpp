@@ -2,9 +2,12 @@
 
 int main(void) {
 
-    Node client1(1000, "Genesis", "192.168.10.203");
+    Node client1(1000, "Genesis", "127.0.0.1");
     client1.createDiscovery();
-    client1.findMaestroServer("192.168.10.255");
+    client1.findMaestroServer("127.255.255.255");
+
+
+
     client1.closeConnection(DISCOVERY);
 
     cpu Test;

@@ -334,12 +334,27 @@ void Maestro::startListening()
     }
     while (true)
     {
-        logSys(DEBUG, "Maestro: Inside Thread");
+        clientFD = accept(FD[COMMUNICATION], (sockaddr *)(&peerAddr), (socklen_t *)(sizeof(peerAddr)));
+
+        if(clientFD < 0)
+        {
+            logSys(ERROR, "Maestro: startListening() - accept failed!");
+            break;
+        }
+
+        logSys(INFO, "Maestro: New request - COMMUNICATION");
+
+        std::thread(&Maestro::communicationHandler, this, clientFD, peerAddr).detach();
+
+        clientFD = 0;
+
     }
 }
 
 void Maestro::discoveryHandler()
 {
+
+    std::vector<uint8_t> mainBuffer;
     skipRequest:
 
     while (true)
@@ -419,16 +434,8 @@ void Maestro::discoveryHandler()
         
         mainBuffer = newRespond.hostToNetwork();
 
-        char ip[INET6_ADDRSTRLEN];
-inet_ntop(AF_INET6, &peerAddr.sin6_addr, ip, sizeof(ip));
-logSys(DEBUG, std::string("reply dest=") + ip +
-              " port=" + std::to_string(ntohs(peerAddr.sin6_port)) +
-              " family=" + std::to_string(peerAddr.sin6_family) +
-              " scope=" + std::to_string(peerAddr.sin6_scope_id));
-
         if (sendto(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0, (const sockaddr *)(&peerAddr), (sizeof(peerAddr))) < 0)
         {
-            logSysError(errno);
             logSys(ERROR, "Maestro: discoveryHandler() - Sendto failed!");
         }
 
@@ -436,9 +443,61 @@ logSys(DEBUG, std::string("reply dest=") + ip +
     
 }
 
-void Maestro::acceptRequest()
+void Maestro::communicationHandler(uint16_t requestFD, sockaddr_in6 peerAddr)
 {
+    std::vector<uint8_t> mainBuffer;
 
+    while (true)
+    {
+        int n;
+        Message msgRequest;
+
+        n = recv(clientFD, mainBuffer.data(), mainBuffer.size(), 0);
+
+        mainBuffer.resize(MAX_BUFFER);
+
+        msgRequest.networkToHost(mainBuffer);
+
+        logSys(DEBUG, msgRequest.getData());
+
+        auto nodeData = split(msgRequest.getData(), UNIT_SEPARATOR);
+        
+        switch(msgRequest.getTyp())
+        {
+            case messageTypes::COMMUNICATION_INFO:
+            {
+                
+                break;
+            }
+            case messageTypes::COMMUNICATION_CPU:
+            {
+                
+                break;
+            }
+            case messageTypes::COMMUNICATION_MEMORY:
+            {
+                
+                break;
+            }
+            case messageTypes::COMMUNICATION_STORAGE:
+            {
+                
+                break;
+            }
+            case messageTypes::COMMUNICATION_INTERFACE:
+            {
+                
+                break;
+            }
+            default:
+            {
+                logSys(ERROR, "Maestro: communicationHandler - messageTyp invalid!");
+                break;
+            }
+
+        }
+
+    }
 }
 
 void Maestro::createCluster()
@@ -508,6 +567,7 @@ Node::~Node()
 void Node::findMaestroServer(std::string broadcastAddress)
 {
     const int enabler = 1;  //This line exist because can't use &(int){1} in setsockopt again!
+    std::vector<uint8_t> mainBuffer;
 
     int n;
 
@@ -563,6 +623,26 @@ void Node::findMaestroServer(std::string broadcastAddress)
     newRequest.networkToHost(mainBuffer);
 
     logSys(DEBUG, newRequest.getData());
+
+    auto clusterData = split(newRequest.getData(), UNIT_SEPARATOR);
+
+    switch(newRequest.getTyp())
+        {
+            case messageTypes::DISCOVERY_REPLAY:
+            {
+                clusterID = std::stoi(clusterData[0]);
+                clusterName = clusterData[1];
+                clusterIP = clusterData[2];
+                
+                break;
+            }
+            default:
+            {
+                logSys(ERROR, "Maestro: discoveryHandler - messageTyp invalid!");
+                break;
+            }
+
+        }
 
 }
 

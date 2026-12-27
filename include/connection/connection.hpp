@@ -13,9 +13,9 @@ class Connection
     protected:
 
         std::vector<int>            FD = {-1, -1};  // 0 - DISCOVERY, 1 - COMMUNICATION
+        uint16_t                    clientFD = 0;
 
         std::string                 ipAddress;
-        std::vector<uint8_t>        mainBuffer;
 
         sockaddr_in6                socketAddr, peerAddr;
 
@@ -78,8 +78,8 @@ class Maestro : public Connection
     private:
 
         void startListening();
-        void acceptRequest();
         void discoveryHandler();
+        void communicationHandler(uint16_t requestFD, sockaddr_in6 peerAddr);
 
 };
 
@@ -99,6 +99,10 @@ class Node : public Connection
         memory                  memoryInfo;
         std::vector<storage>    storageSet;
         std::vector<interface>  interfaceSet;
+
+        uint16_t                    clusterID;
+        std::string                 clusterName;
+        std::string                 clusterIP;
 
     public:
         Node();

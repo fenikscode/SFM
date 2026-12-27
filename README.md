@@ -46,12 +46,9 @@ Klasa dziedziczy po message ale ma już bardziej zawężone działanie w obszarz
 # To do list &#9989;
 
 - Konfiguracja clustera
-- Wysyłanie danych do serwera 
+- Wysyłanie danych do serwera TCP
 
 # Note to myself
-- Ogranąć te cholerne informacje i zacząć kończyć ten projekt zamiast prokrastynować!
-- Jebany nierobie
-- Sposób na przechowywanie danych wektor składający się z nodów I mean zbiór tego czym jest node
-
-
+- Udało się w końcu discovery teraz pora na TCP i cluster config
+- Przechowywanie danych to będzie bułka z masłem 
 - 
