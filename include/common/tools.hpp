@@ -17,7 +17,7 @@ inline std::string runCommand(const std::string& command)
 
     while(fgets(buffer.data(), buffer.size(), pipe))
     {
-        shellRespond.append(buffer);
+        shellRespond.append(buffer.c_str());
     }
 
     pclose(pipe);

@@ -13,7 +13,6 @@ class Connection
     protected:
 
         std::vector<int>            FD = {-1, -1};  // 0 - DISCOVERY, 1 - COMMUNICATION
-        uint16_t                    clientFD = 0;
 
         std::string                 ipAddress;
 
@@ -80,7 +79,7 @@ class Maestro : public Connection
 
         void startListening();
         void discoveryHandler();
-        void communicationHandler(uint16_t requestFD, sockaddr_in6 peerAddr);
+        void communicationHandler(int requestFD, sockaddr_in6 peerAddr);
 
 };
 
