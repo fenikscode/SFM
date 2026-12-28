@@ -39,6 +39,7 @@ class Connection
         void setSocketStruct(std::string ipToSet);
         void setSocketStruct(std::string ipToSet, int portToSet);
         void setPeerStruct(std::string ipToSet);
+        void setPeerStruct(std::string ipToSet, int portToSet);
         // void setIPv6();
 
 };
@@ -111,11 +112,10 @@ class Node : public Connection
         ~Node();
 
         void findMaestroServer(std::string broadcastAddress);
-        void joinCluster();
+        void connectToMaestro(messageTypes mTyp);
         void leaveCluster();
 
         void querySystemInfo();
-        void queryHardware();
         void queryLoad();
 
         void executeCommand();      

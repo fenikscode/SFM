@@ -9,3 +9,6 @@ core.*
 .cache/
 compile_commands.json
 .vscode/
+
+# Custom scripts
+deploy.sh

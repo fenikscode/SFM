@@ -2,26 +2,23 @@
 
 void simpleTEST();
 
-int main(void) {
+int main(int argc, char *argv[]) {
 
-    //simpleTEST();
-
-    unsigned int microsecond = 1000000;
-
-    Maestro server(1000, "Test", 20, "127.0.0.1");
+    Maestro server(std::stoi(argv[1]), "Test", 20, argv[2]);
 
     server.createCommunication();
     server.createDiscovery();
 
     server.bindConnection(DISCOVERY, "::");
-    // server.bindConnection(COMMUNICATION);
+    server.bindConnection(COMMUNICATION, "::");
 
     server.startServer(DISCOVERY);
+    server.startServer(COMMUNICATION);
 
     while (true)
     {
         unsigned int microsecond = 1000000;
-        usleep(10 * microsecond);//sleeps for 3 second
+        usleep(100 * microsecond);//sleeps for 3 second
         logSys(DEBUG, "Main Loop: Sleep 1s");
 
         // communicationWorker.join();

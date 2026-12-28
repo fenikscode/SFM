@@ -1,31 +1,16 @@
 #include    "connection/connection.hpp"
 
-int main(void) {
+int main(int argc, char *argv[]) {
 
-    Node client1(1000, "Genesis", "127.0.0.1");
+    Node client1(std::stoi(argv[1]), "Genesis", argv[2]);
     client1.createDiscovery();
-    client1.findMaestroServer("127.255.255.255");
-
-
-
+    client1.createCommunication();
+    client1.findMaestroServer(argv[3]);
     client1.closeConnection(DISCOVERY);
 
-    cpu Test;
+    client1.querySystemInfo();
 
-    Test.queryHardware();
-
-    logSys(INFO, Test.architecture);
-
-    cpu Test2;
-
-    Test2.fillTheStruct(Test.compressToString());
-
-    logSys(INFO, Test2.architecture);
-
-    // logSys(DEBUG, runCommand(
-    //     R"(
-    //     grep -m 1 'model name' /proc/cpuinfo | tr -d "\t"| cut -d " " -f3-
-    //     )"));
+    client1.connectToMaestro(messageTypes::COMMUNICATION_CPU);
 
     return 0;
 }

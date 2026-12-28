@@ -49,7 +49,8 @@ enum class messageTypes : uint8_t
     COMMUNICATION_CPU,
     COMMUNICATION_MEMORY,
     COMMUNICATION_STORAGE,
-    COMMUNICATION_INTERFACE
+    COMMUNICATION_INTERFACE,
+    COMMUNICATION_SUCCESS
 };
 
 enum class messageVersion : uint8_t

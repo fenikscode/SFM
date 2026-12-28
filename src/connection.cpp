@@ -220,6 +220,39 @@ void Connection::setPeerStruct(std::string ipToSet)
     }
 }
 
+void Connection::setPeerStruct(std::string ipToSet, int portToSet)
+{
+    if(ipToSet.empty())
+    {
+        throw std::invalid_argument("Connection: setSocketStruct() failed - Empty IP");
+    }
+    else if(portToSet >= 1 && portToSet <= 65535)
+    {
+        in_addr v4Cache;
+        peerAddr.sin6_port = htons(portToSet);
+        // Here is check what IP version will be used
+        if(inet_pton(AF_INET6, ipToSet.c_str(), &(peerAddr.sin6_addr)))
+        {
+            logSys(DEBUG, "IPv6");
+        }
+        else if(inet_pton(AF_INET, ipToSet.c_str(), &v4Cache))
+        {
+            logSys(DEBUG, "IPv4");
+            peerAddr.sin6_addr.s6_addr[10] = 0xff;
+            peerAddr.sin6_addr.s6_addr[11] = 0xff;
+            std::memcpy(&peerAddr.sin6_addr.s6_addr[12], &v4Cache, sizeof(v4Cache));
+        }
+        else
+        {
+            throw std::invalid_argument("Connection: setSocketStruct() failed - Invalid IPv4/IPv6 address");
+        }
+    }
+    else
+    {
+        throw std::invalid_argument("Connection: setSocketStruct() failed - Port number out of range");
+    }
+}
+
 /**
  * @brief Class maestro::maestro method section
  */
@@ -328,6 +361,8 @@ void Maestro::startServer(connectionType choosen)
 
 void Maestro::startListening()
 {
+    logSys(INFO, "COMMUNICATION: Listening...");
+
     if(listen(FD[COMMUNICATION], MAX_QUEUE))
     {
         logSys(ERROR, "Maestro: startListening() failed!");
@@ -452,7 +487,13 @@ void Maestro::communicationHandler(uint16_t requestFD, sockaddr_in6 peerAddr)
         int n;
         Message msgRequest;
 
-        n = recv(clientFD, mainBuffer.data(), mainBuffer.size(), 0);
+        n = recv(requestFD, mainBuffer.data(), mainBuffer.size(), 0);
+
+        if(n < 0)
+        {
+            logSysError(errno);
+            logSys(ERROR, "Maestro: discoveryHandler - recv failed!");
+        }
 
         mainBuffer.resize(MAX_BUFFER);
 
@@ -597,7 +638,7 @@ void Node::findMaestroServer(std::string broadcastAddress)
         nodePayload
     );
 
-    logSys(DEBUG, "Payload: " + nodePayload);
+    // logSys(DEBUG, "Payload: " + nodePayload);
 
     mainBuffer = newRequest.hostToNetwork();
 
@@ -610,8 +651,8 @@ void Node::findMaestroServer(std::string broadcastAddress)
 
     n = recv(FD[DISCOVERY], mainBuffer.data(), mainBuffer.size(), 0);
 
-    logSys(DEBUG, "Recived data");
-    logSys(DEBUG, "N value is: " + std::to_string(n));
+    // logSys(DEBUG, "Recived data");
+    // logSys(DEBUG, "N value is: " + std::to_string(n));
 
     if(n < 0)
     {
@@ -622,48 +663,133 @@ void Node::findMaestroServer(std::string broadcastAddress)
     mainBuffer.resize(n);
     newRequest.networkToHost(mainBuffer);
 
-    logSys(DEBUG, newRequest.getData());
+    // logSys(DEBUG, newRequest.getData());
 
     auto clusterData = split(newRequest.getData(), UNIT_SEPARATOR);
 
     switch(newRequest.getTyp())
+    {
+        case messageTypes::DISCOVERY_REPLAY:
         {
-            case messageTypes::DISCOVERY_REPLAY:
-            {
-                clusterID = std::stoi(clusterData[0]);
-                clusterName = clusterData[1];
-                clusterIP = clusterData[2];
-                
-                break;
-            }
-            default:
-            {
-                logSys(ERROR, "Maestro: discoveryHandler - messageTyp invalid!");
-                break;
-            }
-
+            clusterID = std::stoi(clusterData[0]);
+            clusterName = clusterData[1];
+            clusterIP = clusterData[2];
+            
+            break;
+        }
+        default:
+        {
+            logSys(ERROR, "Node: findMaestroServer - messageTyp invalid!");
+            break;
         }
 
+    }
+
 }
 
-void Node::joinCluster()
+void Node::connectToMaestro(messageTypes mTyp)
 {
+    setPeerStruct(clusterIP, COMMUNICATION_PORT);
+
+    logSys(INFO, clusterIP);
+    logSys(INFO, "COMMUNICATION: Try to connect...");
+
+    int n;
+    socklen_t peerLen = sizeof(peerAddr);
+
+    std::vector<uint8_t> mainBuffer;
+
+    std::string payload;
+
+    Message newPacket;
+
+    if(connect(FD[COMMUNICATION], (sockaddr *)(&peerAddr), peerLen) < 0)
+    {
+        logSysError(errno);
+        logSys(ERROR, "Node: connectToMaestro() - failed!");
+        exit(1);
+    }
+
+    mainBuffer.resize(MAX_BUFFER);
+    newPacket.changeTyp(mTyp);
+    newPacket.changeVersion(messageVersion::ALPHA);
+
+    switch(mTyp)
+    {
+        case messageTypes::COMMUNICATION_INFO:
+        {
+            
+            break;
+        }
+        case messageTypes::COMMUNICATION_CPU:
+        {
+            payload = std::to_string(nodeID) + UNIT_SEPARATOR + cpuInfo.compressToString();
+            break;
+        }
+        case messageTypes::COMMUNICATION_MEMORY:
+        {
+            
+            break;
+        }
+        case messageTypes::COMMUNICATION_STORAGE:
+        {
+            
+            break;
+        }
+        case messageTypes::COMMUNICATION_INTERFACE:
+        {
+            
+            break;
+        }
+        default:
+        {
+            logSys(ERROR, "Node: connectToMaestro - messageTyp invalid!");
+            break;
+        }
+
+    }
+
+    mainBuffer = newPacket.hostToNetwork();
+
+    if(send(FD[COMMUNICATION], mainBuffer.data(), mainBuffer.size(), 0) < 0)
+    {
+        logSysError(errno);
+        logSys(ERROR, "Node: connectToMaestro - Send failed!");
+    }
+
+    n = recv(FD[COMMUNICATION], mainBuffer.data(), mainBuffer.size(), 0);
+
+    if(n < 0)
+    {
+        logSysError(errno);
+        logSys(ERROR, "Maestro: discoveryHandler - recv failed!");
+    }
+
+    
+
+
+    logSys(INFO, "COMMUNICATION: Succesful!");
 
 }
+
+// void Node::staticUpdate()
+// {
+
+// }
+
+// void Node::dynamicUpdate()
+// {
+
+// }
 
 void Node::leaveCluster()
 {
 
 }
 
-void Node::queryHardware()
-{
-
-}
-
 void Node::querySystemInfo()
 {
-
+    cpuInfo.runQuery();
 }
 
 void Node::queryLoad()

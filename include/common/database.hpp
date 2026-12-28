@@ -9,9 +9,8 @@ struct cpu
     std::string     model;
     std::string     architecture;
 
-    // uint16_t        coreSockets;
-    // uint16_t        coreCount;
-    // uint16_t        threadCount;
+    uint16_t        coreCount;
+    uint16_t        threadCount;
 
     // float           activeUsage;
     // float           avgUsage;
@@ -34,17 +33,11 @@ struct cpu
 
             fullTransfer = model +
             UNIT_SEPARATOR + architecture;
-            // std::to_string(coreSockets) + "!CC=" +
-            // std::to_string(coreCount) + "!TC=" +
-            // std::to_string(threadCount) + "!AU=" +
-            // std::to_string(activeUsage) + "!AVGU=" +
-            // std::to_string(avgUsage) + "!F=" +
-            // std::to_string(frequency) + "!";
 
             return fullTransfer;
         }
 
-        void queryHardware()
+        void runQuery()
         {
             model = runCommand(
                 R"(
