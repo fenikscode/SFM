@@ -26,17 +26,48 @@ Message::~Message()
 
 }
 
-void Message::networkToHost(std::vector<uint8_t> recvMessage)
+bool Message::networkToHost(const std::vector<uint8_t>& recvMessage)
 {
-    std::memcpy(&msgTyp, recvMessage.data() + 0, sizeof(msgTyp));
-    std::memcpy(&version, recvMessage.data() + 1, sizeof(version));
+    if(recvMessage.size() < HEADER_SIZE)
+    {
+        logSys(ERROR, "Message: networkToHost - Data size invalid!");
+        return false;
+    }
 
-    uint32_t cacheLenght;
+    uint8_t _mTyp;
+    uint8_t _ver;
+    uint32_t _len;
 
-    std::memcpy(&cacheLenght, recvMessage.data() + 2, sizeof(length));
-    length = ntohl(cacheLenght);
+    std::memcpy(&_mTyp, recvMessage.data() + 0, sizeof(_mTyp));
+    std::memcpy(&_ver, recvMessage.data() + 1, sizeof(_ver));
+    std::memcpy(&_len, recvMessage.data() + 2, sizeof(_len));
 
+    _len = ntohl(_len);
+
+    if(_mTyp == 0 || _mTyp > static_cast<uint8_t>(messageTypes::COMMUNICATION_SUCCESS))
+    {
+        logSys(ERROR, "Message: networkToHost - messageTypes invalid!");
+        return false;
+    }
+
+    if(_ver == 0 || _ver > static_cast<uint8_t>(messageVersion::ALPHA))
+    {
+        logSys(ERROR, "Message: networkToHost - messageVersion invalid!");
+        return false;
+    }
+
+    if(_len != (recvMessage.size() - HEADER_SIZE))
+    {
+        logSys(ERROR, "Message: networkToHost - length mismatch!");
+        return false;
+    }
+
+    msgTyp = static_cast<messageTypes>(_mTyp);
+    version = static_cast<messageVersion>(_ver);
+    length  = _len;
     data.assign(recvMessage.begin() + HEADER_SIZE, recvMessage.begin() + HEADER_SIZE + length);
+
+    return true;
 }
 
 std::vector<uint8_t> Message::hostToNetwork()

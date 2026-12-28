@@ -422,7 +422,11 @@ void Maestro::discoveryHandler()
         }
 
         mainBuffer.resize(n);
-        newRespond.networkToHost(mainBuffer);
+
+        if(!newRespond.networkToHost(mainBuffer))
+        {
+            continue;
+        }
 
         logSys(DEBUG, newRespond.getData());
 
@@ -507,7 +511,10 @@ void Maestro::communicationHandler(int requestFD, sockaddr_in6 peerAddr)
         }
         mainBuffer.resize(n);
 
-        msgRequest.networkToHost(mainBuffer);
+        if(!msgRequest.networkToHost(mainBuffer))
+        {
+            break;
+        }
 
         logSys(DEBUG, msgRequest.getData());
 
@@ -683,7 +690,10 @@ void Node::findMaestroServer(std::string broadcastAddress)
     }
 
     mainBuffer.resize(n);
-    newRequest.networkToHost(mainBuffer);
+    if(!newRequest.networkToHost(mainBuffer))
+    {
+        return;
+    }
 
     // logSys(DEBUG, newRequest.getData());
 
@@ -802,7 +812,10 @@ void Node::connectToMaestro(messageTypes mTyp)
     mainBuffer.resize(n);
 
     Message reply;
-    reply.networkToHost(mainBuffer);
+    if(!reply.networkToHost(mainBuffer))
+    {
+        return;
+    }
 
     if(reply.getTyp() != messageTypes::COMMUNICATION_SUCCESS)
     {

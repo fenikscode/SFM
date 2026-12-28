@@ -19,7 +19,7 @@ class Message
         Message(messageTypes mType, messageVersion mVersion, std::string data);
         ~Message();
 
-        void networkToHost(std::vector<uint8_t> recvMessage);   //This function overwrites the content of the object
+        bool networkToHost(const std::vector<uint8_t>& recvMessage);   //This function overwrites the content of the object
         std::vector<uint8_t> hostToNetwork();    //This function generate byte-stream for sending
 
         void changeTyp(const messageTypes &newTyp);
