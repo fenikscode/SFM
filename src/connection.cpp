@@ -345,6 +345,32 @@ void Maestro::startServer(connectionType choosen)
     }
 }
 
+void Maestro::showDashboard()
+{
+    while(true)
+    {
+        clearAndSet();
+        drawBoundry();
+        drawText("MAESTRO - CLUSTER DASHBOARD");
+
+        for(const auto& n : cluster.getNodes())
+        {
+            drawFiller(1);
+
+            drawText("ID: " + std::to_string(n.nodeID));
+            drawText("NAME: " + n.nodeName);
+            drawText("STATUS: " + std::string(n.currentStatus == HEALTHY ? "UP" : "DOWN"));
+            drawText("MODEL: " + n.cpuInfo.model);
+        }
+
+        drawFiller(1);
+        drawText("Ctrl+C to quit");
+        drawBoundry();
+        
+        sleep(1);
+    }
+}
+
 void Maestro::startListening()
 {
     logSys(INFO, "COMMUNICATION: Listening...");
@@ -435,7 +461,7 @@ void Maestro::discoveryHandler()
                     continue;
                 }
 
-                nodeTable newNode;
+                nodeTable newNode{};
 
                 newNode.nodeID    = id;
                 newNode.nodeName  = nodeData[1];
@@ -513,27 +539,39 @@ void Maestro::communicationHandler(int requestFD, sockaddr_in6 peerAddr)
             case messageTypes::COMMUNICATION_INFO:
             {
                 
-                break;
             }
             case messageTypes::COMMUNICATION_CPU:
             {
-                
+                try
+                {
+                    cpu cpuData{};
+                    cpuData.model = nodeData[1];
+                    cpuData.architecture = nodeData[2];
+                    cpuData.coreCount = std::stoi(nodeData[3]);
+                    cpuData.threadCount = std::stoi(nodeData[4]);
+
+                    if(!cluster.updateCPU(std::stoi(nodeData[0]), cpuData))
+                    {
+                        logSys(WARNING, "Maestro: CPU update from unknown node");
+                    }
+                }
+                catch(const std::exception&)
+                {
+                    logSys(WARNING, "Maestro: CPU update - Bad node ID");
+                }
                 break;
             }
             case messageTypes::COMMUNICATION_MEMORY:
             {
                 
-                break;
             }
             case messageTypes::COMMUNICATION_STORAGE:
             {
                 
-                break;
             }
             case messageTypes::COMMUNICATION_INTERFACE:
             {
                 
-                break;
             }
             default:
             {

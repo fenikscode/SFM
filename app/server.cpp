@@ -17,17 +17,11 @@ int main(int argc, char *argv[]) {
 
     while (true)
     {
-        unsigned int microsecond = 1000000;
-        usleep(100 * microsecond);//sleeps for 3 second
-        logSys(DEBUG, "Main Loop: Sleep 1s");
-
-        // communicationWorker.join();
+        server.showDashboard();
     }
-
 
     server.closeConnection(DISCOVERY);
     server.closeConnection(COMMUNICATION);
-
 
     return 0;
 }

@@ -32,7 +32,9 @@ struct cpu
             std::string fullTransfer;
 
             fullTransfer = model +
-            UNIT_SEPARATOR + architecture;
+            UNIT_SEPARATOR + architecture +
+            UNIT_SEPARATOR + std::to_string(coreCount) +
+            UNIT_SEPARATOR + std::to_string(threadCount);
 
             return fullTransfer;
         }
@@ -51,13 +53,26 @@ struct cpu
                 )"
             );
             trimEnd(architecture);
+
+            coreCount = std::stoi(runCommand(
+                R"(
+                lscpu | grep '^Core(s) per socket' | tr -s " " | cut -d " " -f4
+                )"
+            ));
+
+            threadCount = coreCount * std::stoi(runCommand(
+                R"(
+                lscpu | grep '^Thread(s) per core:' | tr -s " " | cut -d " " -f4
+                )"
+            ));
+
         }
 
         void fillTheStruct(const std::string& data)
         {
             auto keys = split(data, UNIT_SEPARATOR);
 
-            if(keys.size() != 2)
+            if(keys.size() != 4)
             {
                 logSys(ERROR, "CPU fillTheStruct() - Data missing or corrupted!");
                 exit(1);
@@ -65,6 +80,8 @@ struct cpu
 
             model = keys[0];
             architecture = keys[1];
+            coreCount = std::stoi(keys[2]);
+            threadCount = std::stoi(keys[3]);
         }
 
 };

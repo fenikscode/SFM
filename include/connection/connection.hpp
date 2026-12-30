@@ -6,6 +6,7 @@
 #include    "common/tools.hpp"
 #include    "common/dataset.hpp"
 #include    "common/database.hpp"
+#include    "common/gui.hpp"
 #include    "message/message.hpp"
 #include    "cluster/cluster.hpp"
 
@@ -64,6 +65,7 @@ class Maestro : public Connection
 
         void bindConnection(connectionType choosen, const std::string& ipToSet);
         void startServer(connectionType choosen);
+        void showDashboard();
 
     private:
 

@@ -91,3 +91,15 @@ std::string Cluster::getName()
 {
     return name;
 }
+
+std::vector<nodeTable> Cluster::getNodes()
+{
+    std::lock_guard<std::mutex> lock(mutex);
+    std::vector<nodeTable> result;
+
+    for(const auto& entry : nodes)
+    {
+        result.push_back(entry.second);
+    }
+    return result;
+}

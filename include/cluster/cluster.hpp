@@ -31,4 +31,6 @@ class Cluster
 
         uint16_t getID();
         std::string getName();
+
+        std::vector<nodeTable> getNodes();
 };
