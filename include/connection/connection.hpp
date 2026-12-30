@@ -7,6 +7,7 @@
 #include    "common/dataset.hpp"
 #include    "common/database.hpp"
 #include    "message/message.hpp"
+#include    "cluster/cluster.hpp"
 
 class Connection
 {
@@ -39,23 +40,20 @@ class Connection
         void setSocketStruct(std::string ipToSet, int portToSet);
         void setPeerStruct(std::string ipToSet);
         void setPeerStruct(std::string ipToSet, int portToSet);
-        // void setIPv6();
 
 };
 
 class Maestro : public Connection
 {
     private:
-        uint16_t                    clusterID;
-        uint16_t                    clusterSize;
-        std::string                 clusterName;
-        std::thread                 discoveryWorker; // This variable contains discovery server Thread;
-        std::thread                 communicationWorker; // This variable contains communication server Thread;
+        
+        Cluster                     cluster;                // This contains all data about nodes
+
+        std::thread                 discoveryWorker;        // This variable contains discovery server Thread;
+        std::thread                 communicationWorker;    // This variable contains communication server Thread;
 
         bool                        discoveryThreadFlag = false;
         bool                        communicationThreadFlag = false;
-        
-        std::vector<nodeTable>      nodeDatabase;
 
     public:
 
@@ -66,14 +64,6 @@ class Maestro : public Connection
 
         void bindConnection(connectionType choosen, const std::string& ipToSet);
         void startServer(connectionType choosen);
-
-        void createCluster();
-        void modifiedCluster();
-        void deleteCluster();
-
-        void addNodeToCluster();
-        void deleteNodeFromCluster();
-        void checkNodeStatus();
 
     private:
 

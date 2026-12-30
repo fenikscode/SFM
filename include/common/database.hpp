@@ -71,13 +71,13 @@ struct cpu
 
 struct memory
 {
-    uint16_t        memTotal;
-    uint16_t        memFree;
-    uint16_t        memAvailable;
+    uint64_t      memTotal;
+    uint64_t      memFree;
+    uint64_t      memAvailable;
 
-    uint16_t        swapTotal;
-    uint16_t        swapFree;
-    uint16_t        swapCached;
+    uint64_t      swapTotal;
+    uint64_t      swapFree;
+    uint64_t      swapCached;
 };
 
 struct storage

@@ -261,38 +261,20 @@ void Connection::setPeerStruct(std::string ipToSet, int portToSet)
  * @brief Class maestro::maestro method section
  */
 
-Maestro::Maestro() : Connection::Connection()
-{
-    this->clusterID = 0;
-    this->clusterName = "undefined";
-    this->nodeDatabase.reserve(NODE_DATABASE_SIZE);
-    this->clusterSize = NODE_DATABASE_SIZE;
-}
+Maestro::Maestro() : Connection(), cluster(0, "undefined", NODE_DATABASE_SIZE) {}
 
 Maestro::Maestro(
     int ID,
     std::string name,
     u_int16_t sizeOfDatabase
-) : Connection::Connection()
-{
-    this->clusterID = ID;
-    this->clusterName = name;
-    this->nodeDatabase.reserve(sizeOfDatabase);
-    this->clusterSize = sizeOfDatabase;
-}
+) : Connection(), cluster(ID, name, sizeOfDatabase) {}
 
 Maestro::Maestro(
     int ID,
     std::string name,
     u_int16_t sizeOfDatabase,
     std::string ipToSet
-) : Connection::Connection(ipToSet)
-{
-    this->clusterID = ID;
-    this->clusterName = name;
-    this->nodeDatabase.reserve(sizeOfDatabase);
-    this->clusterSize = sizeOfDatabase;
-}
+) : Connection(ipToSet), cluster(ID, name, sizeOfDatabase) {}
 
 Maestro::~Maestro()
 {
@@ -436,23 +418,29 @@ void Maestro::discoveryHandler()
         {
             case messageTypes::DISCOVERY_REQUEST:
             {
-                if(nodeData.size() != 3) { logSys(WARNING, "bad discovery payload"); continue; }
+                if(nodeData.size() != 3)
+                {
+                    logSys(WARNING, "Maestro: discoveryHandler - bad discovery payload");
+                    continue;
+                }
 
                 int id;
-                try { id = std::stoi(nodeData[0]); }
-                catch(const std::exception&) { continue; }
-
-                bool known = std::any_of(nodeDatabase.begin(), nodeDatabase.end(),
-                    [id](const nodeTable& t){ return t.nodeID == id; });
-
-                if(!known)
+                
+                try
                 {
-                    nodeTable newNode;
-                    newNode.nodeID   = id;
-                    newNode.nodeName = nodeData[1];
-                    newNode.addressIP = nodeData[2];
-                    nodeDatabase.push_back(newNode);
+                    id = std::stoi(nodeData[0]);
                 }
+                catch(const std::exception&)
+                {
+                    continue;
+                }
+
+                nodeTable newNode;
+
+                newNode.nodeID    = id;
+                newNode.nodeName  = nodeData[1];
+                newNode.addressIP = nodeData[2];
+                cluster.addNode(newNode);
 
                 break;
             }
@@ -469,7 +457,7 @@ void Maestro::discoveryHandler()
 
         std::string maestroPayload;
 
-        maestroPayload = std::to_string(clusterID) + UNIT_SEPARATOR + clusterName + UNIT_SEPARATOR + ipAddress; 
+        maestroPayload = std::to_string(cluster.getID()) + UNIT_SEPARATOR + cluster.getName() + UNIT_SEPARATOR + ipAddress; 
 
         newRespond.changeTyp(messageTypes::DISCOVERY_REPLAY);
         newRespond.changeData(maestroPayload);
@@ -569,41 +557,11 @@ void Maestro::communicationHandler(int requestFD, sockaddr_in6 peerAddr)
     close(requestFD);
 }
 
-void Maestro::createCluster()
-{
-
-}
-
-void Maestro::modifiedCluster()
-{
-
-}
-
-void Maestro::deleteCluster()
-{
-
-}
-
-void Maestro::addNodeToCluster()
-{
-
-}
-
-void Maestro::deleteNodeFromCluster()
-{
-
-}
-
-void Maestro::checkNodeStatus()
-{
-
-}
-
 /**
  * @brief Class node::node method section
  */
 
-Node::Node() : Connection::Connection()
+Node::Node() : Connection()
 {
     this->nodeID = 0;
     this->nodeName = "undefined";
@@ -612,7 +570,7 @@ Node::Node() : Connection::Connection()
 Node::Node(
     int ID,
     std::string name
-) : Connection::Connection()
+) : Connection()
 {
     this->nodeID = ID;
     this->nodeName = name;
@@ -622,7 +580,7 @@ Node::Node(
     int ID,
     std::string name,
     std::string ipToSet
-) : Connection::Connection(ipToSet)
+) : Connection(ipToSet)
 {
     this->nodeID = ID;
     this->nodeName = name;
