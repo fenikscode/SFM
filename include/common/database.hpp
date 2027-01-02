@@ -25,14 +25,14 @@ struct cpu
 
         void queryStatCPU(uint64_t &sigmaTotal, uint64_t &sigmaWork)
         {
-            std::string cLoad = runCommand(
+            std::string result = runCommand(
                 R"(
                 LC_ALL=C cat /proc/stat | head -n 1 | tr -s " " | cut -d " " -f2-8
                 )");
 
-            // logSys(DEBUG, cLoad);
+            // logSys(DEBUG, result);
 
-            auto cpuStats = split(cLoad, " ");
+            auto cpuStats = split(result, " ");
 
             size_t counter = 0;
             
@@ -150,15 +150,98 @@ struct cpu
 
 };
 
-struct memory
+struct memory  //Mebibytes 1024
 {
     uint64_t      memTotal;
-    uint64_t      memFree;
     uint64_t      memAvailable;
 
     uint64_t      swapTotal;
     uint64_t      swapFree;
-    uint64_t      swapCached;
+
+    private:
+        static void trimEnd(std::string& s)
+        {
+            while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == '\0'))
+            {
+                s.pop_back();
+            }
+        }
+    
+    public:
+
+        std::string compressToString()
+        {
+            std::string fullTransfer;
+
+            fullTransfer = std::to_string(memTotal)+ 
+            UNIT_SEPARATOR + std::to_string(memAvailable) + 
+            UNIT_SEPARATOR + std::to_string(swapTotal) +
+            UNIT_SEPARATOR + std::to_string(swapFree);
+
+            return fullTransfer;
+        }
+
+        void runQueryMemory()
+        {
+            std::string result = runCommand(
+                R"(
+                LC_ALL=C free -m | grep "Mem" | tr -s " " | cut -d " " -f2-
+                )");
+
+            // logSys(DEBUG, result);
+
+            auto mem = split(result, " ");
+
+            if(mem.size() < 6)
+            {
+                logSys(ERROR, "queryMemory() - Unexpected output");
+                return;
+            }
+
+            memTotal = std::stoll(mem[0]);
+            memAvailable = std::stoll(mem[5]);
+
+        }
+
+        void runQuerySwap()
+        {
+            std::string result = runCommand(
+                R"(
+                LC_ALL=C free -m | grep "Swap" | tr -s " " | cut -d " " -f2-
+                )");
+
+            // logSys(DEBUG, result);
+
+            auto swap = split(result, " ");
+
+            if(swap.size() < 6)
+            {
+                logSys(ERROR, "querySwap() - Unexpected output");
+                return;
+            }
+
+            swapTotal = std::stoll(swap[0]);
+            swapFree = std::stoll(swap[2]);
+
+        }
+
+        void fillTheStruct(const std::string& data)
+        {
+            auto keys = split(data, UNIT_SEPARATOR);
+
+            if(keys.size() != 4)
+            {
+                logSys(ERROR, "Memory fillTheStruct() - Data missing or corrupted!");
+                exit(1);
+            }
+
+            memTotal = std::stoll(keys[0]);
+            memAvailable = std::stoll(keys[1]);
+            swapTotal = std::stoll(keys[2]);
+            swapFree = std::stoll(keys[3]);
+
+        }
+
 };
 
 struct storage

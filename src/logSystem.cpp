@@ -7,19 +7,19 @@ void logSys(logLevel level, const std::string& msg)
     switch (level)
     {
     case INFO:
-        std::cout << std::endl << "[INFO] " << msg << std::endl;
+        syslog(LOG_INFO, "%s", msg.c_str());
         break;
     
     case WARNING:
-        std::cout << std::endl << "[WARNING] " << msg << std::endl;
+        syslog(LOG_WARNING, "%s", msg.c_str());
         break;
 
     case ERROR:
-        std::cout << std::endl << "[ERROR] " << msg << std::endl;
+        syslog(LOG_ERR, "%s", msg.c_str());
         break;
     
     case DEBUG:
-        std::cout << std::endl << "[DEBUG] " << msg << std::endl;
+        syslog(LOG_DEBUG, "%s", msg.c_str());
         break;
     
     default:
@@ -29,5 +29,7 @@ void logSys(logLevel level, const std::string& msg)
 
 void logSysError(int err)
 {
-    std::cout << std::endl << "[SYSTEM ERROR] " <<  std::string(strerror(err)) << " - " << std::to_string(err) << std::endl;
+    std::string errMSG = std::string(strerror(err)) + " - " + std::to_string(err);
+
+    syslog(LOG_WARNING, "%s", errMSG.c_str());
 }

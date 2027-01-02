@@ -2,6 +2,8 @@
 
 int main(int argc, char *argv[]) {
 
+    openlog("SFM", LOG_PID, LOG_USER);
+
     Node client1(std::stoi(argv[1]), "Genesis", argv[2]);
     client1.createDiscovery();
     client1.createCommunication();
@@ -18,8 +20,11 @@ int main(int argc, char *argv[]) {
     {
         client1.queryLoad();
         client1.sendUpdateToMaestro(messageTypes::COMMUNICATION_CPU_DYNAMIC);
+        client1.sendUpdateToMaestro(messageTypes::COMMUNICATION_MEMORY);
         sleep(2);
     }
+
+    closelog();
 
     return 0;
 }

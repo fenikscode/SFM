@@ -357,11 +357,19 @@ void Maestro::showDashboard()
         {
             drawFiller(1);
 
+            const auto& m = n.memoryInfo;
+            double swapUsed = 0.0;
+
+            if(m.swapTotal > 0)
+                swapUsed = 100.0 * (m.swapTotal - m.swapFree) / m.swapTotal;
+
             drawText("ID: " + std::to_string(n.nodeID));
             drawText("NAME: " + n.nodeName);
             drawText("STATUS: " + std::string(n.currentStatus == HEALTHY ? "UP" : "DOWN"));
             drawText("MODEL: " + n.cpuInfo.model);
             drawText("CPU LOAD: " + std::to_string(n.cpuInfo.activeUsage) + "%");
+            drawText("RAM USAGE: " + std::to_string((100.0f * n.memoryInfo.memAvailable) / n.memoryInfo.memTotal) + "%");
+            drawText("SWAP USAGE: " + std::to_string(swapUsed) + "%");
         }
 
         drawFiller(1);
@@ -580,7 +588,24 @@ void Maestro::communicationHandler(int requestFD, sockaddr_in6 peerAddr)
             }
             case messageTypes::COMMUNICATION_MEMORY:
             {
-                
+                try
+                {
+                    memory memData{};
+                    memData.memTotal = std::stoll(nodeData[1]);
+                    memData.memAvailable = std::stoll(nodeData[2]);
+                    memData.swapTotal = std::stoll(nodeData[3]);
+                    memData.swapFree = std::stoll(nodeData[4]);
+
+                    if(!cluster.updateMemory(std::stoi(nodeData[0]), memData))
+                    {
+                        logSys(WARNING, "Maestro: Memory update from unknown node");
+                    }
+                }
+                catch(const std::exception&)
+                {
+                    logSys(WARNING, "Maestro: Memory update - Bad node ID");
+                }
+                break;
             }
             case messageTypes::COMMUNICATION_STORAGE:
             {
@@ -787,7 +812,8 @@ void Node::sendUpdateToMaestro(messageTypes mTyp)
         }
         case messageTypes::COMMUNICATION_MEMORY:
         {
-            
+            logSys(ERROR, "Node: Sending COMMUNICATION_MEMORY");
+            payload = std::to_string(nodeID) + UNIT_SEPARATOR + memoryInfo.compressToString();
             break;
         }
         case messageTypes::COMMUNICATION_STORAGE:
@@ -876,6 +902,8 @@ void Node::querySystemInfo()
 void Node::queryLoad()
 {
     cpuInfo.runDynamicQuery();
+    memoryInfo.runQueryMemory();
+    memoryInfo.runQuerySwap();
 }
 
 void Node::executeCommand()

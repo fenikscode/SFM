@@ -4,6 +4,8 @@ void simpleTEST();
 
 int main(int argc, char *argv[]) {
 
+    openlog("SFM", LOG_PID, LOG_USER);
+
     Maestro server(std::stoi(argv[1]), "Test", 20, argv[2]);
 
     server.createCommunication();
@@ -22,6 +24,8 @@ int main(int argc, char *argv[]) {
 
     server.closeConnection(DISCOVERY);
     server.closeConnection(COMMUNICATION);
+
+    closelog();
 
     return 0;
 }

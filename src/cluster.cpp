@@ -72,6 +72,24 @@ bool Cluster::updateCPUDynamic(uint16_t nodeID, const float usage)
 
 bool Cluster::updateMemory(uint16_t nodeID, const memory& info)
 {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    auto currentNode = nodes.find(nodeID);
+
+    if(currentNode == nodes.end())
+    {
+        return false;
+    }
+
+    currentNode->second.memoryInfo.memTotal = info.memTotal;
+    currentNode->second.memoryInfo.memAvailable = info.memAvailable;
+
+    currentNode->second.memoryInfo.swapTotal = info.swapTotal;
+    currentNode->second.memoryInfo.swapFree = info.swapFree;
+
+    currentNode->second.currentStatus = HEALTHY;
+
+    return true;
 }
 
 bool Cluster::updateStorage(uint16_t nodeID, const std::vector<storage>& disks)
