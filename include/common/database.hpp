@@ -69,7 +69,7 @@ struct cpu
         {
             std::string fullTransfer;
 
-            fullTransfer = activeUsage;
+            fullTransfer = std::to_string(activeUsage);
 
             return fullTransfer;
         }

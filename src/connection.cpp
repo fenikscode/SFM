@@ -361,6 +361,7 @@ void Maestro::showDashboard()
             drawText("NAME: " + n.nodeName);
             drawText("STATUS: " + std::string(n.currentStatus == HEALTHY ? "UP" : "DOWN"));
             drawText("MODEL: " + n.cpuInfo.model);
+            drawText("CPU LOAD: " + std::to_string(n.cpuInfo.activeUsage) + "%");
         }
 
         drawFiller(1);
@@ -697,7 +698,7 @@ void Node::findMaestroServer(std::string broadcastAddress)
     if(n < 0)
     {
         logSysError(errno);
-        logSys(ERROR, "Node: discoveryHandler - recv failed!");
+        logSys(ERROR, "Node: discoveryHandler - Recv failed!");
         return;
     }
 
@@ -731,21 +732,15 @@ void Node::findMaestroServer(std::string broadcastAddress)
 
 }
 
-void Node::connectToMaestro(messageTypes mTyp)
+void Node::connectToMaestro()
 {
     setPeerStruct(clusterIP, COMMUNICATION_PORT);
 
     logSys(INFO, clusterIP);
     logSys(INFO, "COMMUNICATION: Try to connect...");
 
-    int n;
     socklen_t peerLen = sizeof(peerAddr);
 
-    std::vector<uint8_t> mainBuffer;
-
-    std::string payload;
-
-    Message newPacket;
 
     if(connect(FD[COMMUNICATION], (sockaddr *)(&peerAddr), peerLen) < 0)
     {
@@ -753,6 +748,19 @@ void Node::connectToMaestro(messageTypes mTyp)
         logSys(ERROR, "Node: connectToMaestro() - failed!");
         exit(1);
     }
+
+    logSys(INFO, "COMMUNICATION: Channel Established!");
+
+}
+
+void Node::sendUpdateToMaestro(messageTypes mTyp)
+{
+    
+    int n;
+    std::vector<uint8_t> mainBuffer;
+    std::string payload;
+
+    Message newPacket;
 
     mainBuffer.resize(MAX_BUFFER);
     newPacket.changeTyp(mTyp);
@@ -767,11 +775,13 @@ void Node::connectToMaestro(messageTypes mTyp)
         }
         case messageTypes::COMMUNICATION_CPU_STATIC:
         {
+            logSys(ERROR, "Node: Sending COMMUNICATION_CPU_STATIC");
             payload = std::to_string(nodeID) + UNIT_SEPARATOR + cpuInfo.compressToStringStatic();
             break;
         }
         case messageTypes::COMMUNICATION_CPU_DYNAMIC:
         {
+            logSys(ERROR, "Node: Sending COMMUNICATION_CPU_DYNAMIC");
             payload = std::to_string(nodeID) + UNIT_SEPARATOR + cpuInfo.compressToStringDynamic();
             break;
         }
@@ -792,7 +802,7 @@ void Node::connectToMaestro(messageTypes mTyp)
         }
         default:
         {
-            logSys(ERROR, "Node: connectToMaestro - messageTyp invalid!");
+            logSys(ERROR, "Node: sendUpdateToMaestro - messageTyp invalid!");
             return;
         }
 
@@ -804,7 +814,7 @@ void Node::connectToMaestro(messageTypes mTyp)
     if(send(FD[COMMUNICATION], mainBuffer.data(), mainBuffer.size(), MSG_NOSIGNAL) < 0)
     {
         logSysError(errno);
-        logSys(ERROR, "Node: connectToMaestro - Send failed!");
+        logSys(ERROR, "Node: sendUpdateToMaestro - Send failed!");
         return;
     }
 
@@ -822,7 +832,7 @@ void Node::connectToMaestro(messageTypes mTyp)
         {
             logSysError(errno);
         }
-        logSys(ERROR, "Node: connectToMaestro - no reply");
+        logSys(ERROR, "Node: sendUpdateToMaestro - No reply");
         return;
     }
 
@@ -836,13 +846,11 @@ void Node::connectToMaestro(messageTypes mTyp)
 
     if(reply.getTyp() != messageTypes::COMMUNICATION_SUCCESS)
     {
-        logSys(ERROR, "Node: connectToMaestro - unexpected reply");
+        logSys(ERROR, "Node: sendUpdateToMaestro - Unexpected reply");
         return;
     }
 
-    logSys(INFO, "COMMUNICATION: Succesful!");
-
-    
+    logSys(INFO, "COMMUNICATION: Succesful Update!");
 }
 
 // void Node::staticUpdate()

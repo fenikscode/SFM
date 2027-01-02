@@ -103,7 +103,8 @@ class Node : public Connection
         ~Node();
 
         void findMaestroServer(std::string broadcastAddress);
-        void connectToMaestro(messageTypes mTyp);
+        void connectToMaestro();
+        void sendUpdateToMaestro(messageTypes mTyp);
         void leaveCluster();
 
         void querySystemInfo();
