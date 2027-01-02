@@ -10,7 +10,13 @@ int main(int argc, char *argv[]) {
 
     client1.querySystemInfo();
 
-    client1.connectToMaestro(messageTypes::COMMUNICATION_CPU);
+    client1.connectToMaestro(messageTypes::COMMUNICATION_CPU_STATIC);
+
+    while(true)
+    {
+        client1.connectToMaestro(messageTypes::COMMUNICATION_CPU_DYNAMIC);
+        sleep(2);
+    }
 
     return 0;
 }

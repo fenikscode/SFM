@@ -12,23 +12,6 @@ Cluster::~Cluster()
     
 }
 
-template<typename Dataset>
-
-bool Cluster::update(uint16_t nodeID, Dataset change)
-{
-    std::lock_guard<std::mutex> lock(mutex);
-    auto foundNode = nodes.find(nodeID);
-
-    if(foundNode == nodes.end())
-    {
-        return false;
-    }
-    
-    change(foundNode->second);
-    foundNode->second.currentStatus = HEALTHY;
-    return true;
-}
-
 bool Cluster::addNode(const nodeTable& node)
 {
     std::lock_guard<std::mutex> lock(mutex);
@@ -47,40 +30,56 @@ bool Cluster::removeNode(uint16_t nodeID)
     return nodes.erase(nodeID) > 0;
 }
 
-bool Cluster::updateCPU(uint16_t nodeID, const cpu& info)
+bool Cluster::updateCPUStatic(uint16_t nodeID, const cpu& info)
 {
-    return update(nodeID, [&](nodeTable& n)
+    std::lock_guard<std::mutex> lock(mutex);
+
+    auto currentNode = nodes.find(nodeID);
+
+    if(currentNode == nodes.end())
     {
-        n.cpuInfo = info;
+        return false;
     }
-);
+
+    currentNode->second.cpuInfo.model = info.model;
+    currentNode->second.cpuInfo.architecture = info.architecture;
+    currentNode->second.cpuInfo.coreCount = info.coreCount;
+    currentNode->second.cpuInfo.threadCount = info.threadCount;
+    currentNode->second.cpuInfo.activeUsage = info.activeUsage;
+
+    currentNode->second.currentStatus = HEALTHY;
+
+    return true;
+}
+
+bool Cluster::updateCPUDynamic(uint16_t nodeID, const float usage)
+{
+    std::lock_guard<std::mutex> lock(mutex);
+
+    auto currentNode = nodes.find(nodeID);
+
+    if(currentNode == nodes.end())
+    {
+        return false;
+    }
+
+    currentNode->second.cpuInfo.activeUsage = usage;
+
+    currentNode->second.currentStatus = HEALTHY;
+
+    return true;
 }
 
 bool Cluster::updateMemory(uint16_t nodeID, const memory& info)
 {
-    return update(nodeID, [&](nodeTable& n)
-    {
-        n.memoryInfo = info;
-    }
-);
 }
 
 bool Cluster::updateStorage(uint16_t nodeID, const std::vector<storage>& disks)
 {
-    return update(nodeID, [&](nodeTable& n)
-    {
-        n.storageSet = disks;
-    }
-);
 }
 
 bool Cluster::updateInterfaces(uint16_t nodeID, const std::vector<interface>& list)
 {
-    return update(nodeID, [&](nodeTable& n)
-    {
-        n.interfaceSet = list;
-    }
-);
 }
 
 uint16_t Cluster::getID()

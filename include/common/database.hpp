@@ -12,9 +12,7 @@ struct cpu
     uint16_t        coreCount;
     uint16_t        threadCount;
 
-    // float           activeUsage;
-    // float           avgUsage;
-    // float           frequency;
+    float           activeUsage;
 
     private:
         static void trimEnd(std::string& s)
@@ -24,10 +22,38 @@ struct cpu
                 s.pop_back();
             }
         }
+
+        void queryStatCPU(uint64_t &sigmaTotal, uint64_t &sigmaWork)
+        {
+            std::string cLoad = runCommand(
+                R"(
+                LC_ALL=C cat /proc/stat | head -n 1 | tr -s " " | cut -d " " -f2-8
+                )");
+
+            // logSys(DEBUG, cLoad);
+
+            auto cpuStats = split(cLoad, " ");
+
+            size_t counter = 0;
+            
+            for(auto stat : cpuStats)
+            {
+                if(counter < 3)
+                {
+                    sigmaWork += std::stoll(stat);
+                }
+
+                sigmaTotal += std::stoll(stat);
+                ++counter;
+            }
+
+            // logSys(DEBUG, std::to_string(sigmaTotal));
+            // logSys(DEBUG, std::to_string(sigmaWork));
+        }
     
     public:
 
-        std::string compressToString()
+        std::string compressToStringStatic()
         {
             std::string fullTransfer;
 
@@ -39,36 +65,61 @@ struct cpu
             return fullTransfer;
         }
 
-        void runQuery()
+        std::string compressToStringDynamic()
+        {
+            std::string fullTransfer;
+
+            fullTransfer = activeUsage;
+
+            return fullTransfer;
+        }
+
+        // This will get static value
+        void runStaticQuery()
         {
             model = runCommand(
                 R"(
-                lscpu | grep 'Model name' | tr -s " "| cut -d " " -f3-
+                LC_ALL=C lscpu | grep 'Model name' | tr -s " "| cut -d " " -f3-
                 )");
             trimEnd(model);
 
             architecture = runCommand(
                 R"(
-                lscpu | grep 'Architecture' | tr -s " "| cut -d " " -f2-
+                LC_ALL=C lscpu | grep 'Architecture' | tr -s " "| cut -d " " -f2-
                 )"
             );
             trimEnd(architecture);
 
             coreCount = std::stoi(runCommand(
                 R"(
-                lscpu | grep '^Core(s) per socket' | tr -s " " | cut -d " " -f4
+                LC_ALL=C lscpu | grep '^Core(s) per socket' | tr -s " " | cut -d " " -f4
                 )"
             ));
 
             threadCount = coreCount * std::stoi(runCommand(
                 R"(
-                lscpu | grep '^Thread(s) per core:' | tr -s " " | cut -d " " -f4
+                LC_ALL=C lscpu | grep '^Thread(s) per core:' | tr -s " " | cut -d " " -f4
                 )"
             ));
 
         }
 
-        void fillTheStruct(const std::string& data)
+        // This will get dynamic changed value
+        // Idea was taken from here https://stackoverflow.com/a/3017438
+        void runDynamicQuery()
+        {
+
+            uint64_t work1 = 0, total1 = 0, work2 = 0, total2 = 0;
+
+            queryStatCPU(total1, work1);
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            queryStatCPU(total2, work2);
+            
+            activeUsage = ((work2 - work1) * 100.0f) / (total2 - total1);
+
+        }
+
+        void fillTheStructStatic(const std::string& data)
         {
             auto keys = split(data, UNIT_SEPARATOR);
 
@@ -82,6 +133,19 @@ struct cpu
             architecture = keys[1];
             coreCount = std::stoi(keys[2]);
             threadCount = std::stoi(keys[3]);
+        }
+
+        void fillTheStructDynamic(const std::string& data)
+        {
+            auto keys = split(data, UNIT_SEPARATOR);
+
+            if(keys.size() != 1)
+            {
+                logSys(ERROR, "CPU fillTheStruct() - Data missing or corrupted!");
+                exit(1);
+            }
+
+            activeUsage = std::stof(keys[0]);
         }
 
 };

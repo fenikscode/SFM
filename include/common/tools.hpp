@@ -25,34 +25,6 @@ inline std::string runCommand(const std::string& command)
 
 }
 
-inline void readStat(uint64_t& idle, uint64_t& total)
-{
-    std::ifstream f("/proc/stat");
-    std::string label;
-    f >> label;
-
-    uint64_t v[8] = {0};
-    for (auto& x : v) f >> x;
-
-    idle  = v[3] + v[4];
-    total = 0;
-    for (auto x : v) total += x;
-}
-
-inline float cpuUsagePercent()
-{
-    uint64_t idle1, total1, idle2, total2;
-
-    readStat(idle1, total1);
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-    readStat(idle2, total2);
-
-    uint64_t dTotal = total2 - total1;
-    uint64_t dIdle  = idle2 - idle1;
-    return dTotal ? 100.0f * (dTotal - dIdle) / dTotal : 0.0f;
-}
-
-
 // Source - https://stackoverflow.com/a/14266139
 // Posted by Vincenzo Pii, modified by community. See post 'Timeline' for change history
 // Retrieved 2026-12-25, License - CC BY-SA 4.0

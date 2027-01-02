@@ -540,7 +540,7 @@ void Maestro::communicationHandler(int requestFD, sockaddr_in6 peerAddr)
             {
                 
             }
-            case messageTypes::COMMUNICATION_CPU:
+            case messageTypes::COMMUNICATION_CPU_STATIC:
             {
                 try
                 {
@@ -549,8 +549,24 @@ void Maestro::communicationHandler(int requestFD, sockaddr_in6 peerAddr)
                     cpuData.architecture = nodeData[2];
                     cpuData.coreCount = std::stoi(nodeData[3]);
                     cpuData.threadCount = std::stoi(nodeData[4]);
+                    cpuData.activeUsage = 0.0f;
 
-                    if(!cluster.updateCPU(std::stoi(nodeData[0]), cpuData))
+                    if(!cluster.updateCPUStatic(std::stoi(nodeData[0]), cpuData))
+                    {
+                        logSys(WARNING, "Maestro: CPU update from unknown node");
+                    }
+                }
+                catch(const std::exception&)
+                {
+                    logSys(WARNING, "Maestro: CPU update - Bad node ID");
+                }
+                break;
+            }
+            case messageTypes::COMMUNICATION_CPU_DYNAMIC:
+            {
+                try
+                {
+                    if(!cluster.updateCPUDynamic(std::stoi(nodeData[0]), std::stof(nodeData[1])))
                     {
                         logSys(WARNING, "Maestro: CPU update from unknown node");
                     }
@@ -749,9 +765,14 @@ void Node::connectToMaestro(messageTypes mTyp)
             
             break;
         }
-        case messageTypes::COMMUNICATION_CPU:
+        case messageTypes::COMMUNICATION_CPU_STATIC:
         {
-            payload = std::to_string(nodeID) + UNIT_SEPARATOR + cpuInfo.compressToString();
+            payload = std::to_string(nodeID) + UNIT_SEPARATOR + cpuInfo.compressToStringStatic();
+            break;
+        }
+        case messageTypes::COMMUNICATION_CPU_DYNAMIC:
+        {
+            payload = std::to_string(nodeID) + UNIT_SEPARATOR + cpuInfo.compressToStringDynamic();
             break;
         }
         case messageTypes::COMMUNICATION_MEMORY:
@@ -821,6 +842,7 @@ void Node::connectToMaestro(messageTypes mTyp)
 
     logSys(INFO, "COMMUNICATION: Succesful!");
 
+    
 }
 
 // void Node::staticUpdate()
@@ -840,12 +862,12 @@ void Node::leaveCluster()
 
 void Node::querySystemInfo()
 {
-    cpuInfo.runQuery();
+    cpuInfo.runStaticQuery();
 }
 
 void Node::queryLoad()
 {
-
+    cpuInfo.runDynamicQuery();
 }
 
 void Node::executeCommand()
